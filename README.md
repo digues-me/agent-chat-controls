@@ -16,15 +16,18 @@ WebXDC lets bots and users ship interactive apps over Delta Chat and Chatmail wi
 | `sticker-catalog` | 1 | shipped | [`spec/profiles/sticker-catalog/v1.md`](spec/profiles/sticker-catalog/v1.md) |
 | `poll` | 1 | shipped | [`spec/profiles/poll/v1.md`](spec/profiles/poll/v1.md) |
 | `ask` | 1 | draft (`v0.1`) | [`spec/profiles/ask/v1.md`](spec/profiles/ask/v1.md) |
+| `screen` | 1 | draft (requires `webxdc_realtime`) | [`spec/profiles/screen/v1.md`](spec/profiles/screen/v1.md) |
+| `terminal` | 1 | draft (requires `webxdc_realtime`) | [`spec/profiles/terminal/v1.md`](spec/profiles/terminal/v1.md) |
 
 core envelope, `native.json` rules, trust boundaries, and text sanitization live in [`spec/core.md`](spec/core.md)
 
 ## planned next
 
-- `assistant-task`: bot task card with live steps and a Stop button
+- `assistant-task`: bot task card with live steps, progress, and a Stop button
 - `secret`: sealed secret or API key prompt using an ephemeral public key (`handoff_pk`) so secrets never sit in plain text in update history
+- `form`: structured multi-field input card (text, numbers, toggles, pickers) when a single `ask` prompt is not enough
 - `poll` v2 + `signer_pk` / `sig`: signed updates so verified polls and bot cards work safely in group chats
-- `webxdc_realtime` binding: optional live streaming over iroh for token streaming and live status
+- `webxdc_realtime` binding: optional live streaming over iroh for token streaming, terminal streams, and live status
 
 ## bot and agent integration
 
