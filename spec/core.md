@@ -1,13 +1,13 @@
 # `webxdc-native` core spec (schema v1)
 
-all `webxdc-native` profiles share the same update envelope, `native.json` format, and validation rules. each profile defines who can send trusted updates
+all `webxdc-native` types share the same update envelope, `native.json` format, and validation rules. each type defines who can send trusted updates
 
 ## 1. goals
 
 - ship a working `index.html` in every `.xdc` zip so clients that ignore `native.json` can still open the app
 - use normal `.xdc` attachments and `send_webxdc_status_update` / `get_webxdc_status_updates` without changes to the Delta Chat core
 - `native.json` only declares format compatibility. it grants no network, file, contact, or account access
-- each profile defines a pure reducer that processes updates in order. native clients and `index.html` must produce the same state
+- each type defines a pure reducer that processes updates in order. native clients and `index.html` must produce the same state
 - fall back to the normal WebXDC bubble if the manifest is invalid or the version is newer than the client supports. drop invalid updates whole and keep the last valid state
 
 ## 2. package format (`.xdc`)
@@ -19,18 +19,18 @@ a `webxdc-native` file is a normal WebXDC zip with these files at the root:
 - `native.json` (UTF-8 JSON, max 1,024 bytes)
 - optional assets (`icon.png`, `reduce.js`, etc.)
 
-unless a profile sets a different cap, keep the uncompressed archive under 64 KB so clients can read it quickly without layout shift
+unless a type sets a different cap, keep the uncompressed archive under 64 KB so clients can read it quickly without layout shift
 
 ### filename hint
 
-a profile may suggest a suffix like `.ask.xdc`. clients can use it to reserve space on the first frame before opening the zip, and must use `native.json` to decide whether to render natively
+a type may suggest a suffix like `.ask.xdc`. clients can use it to reserve space on the first frame before opening the zip, and must use `native.json` to decide whether to render natively
 
 ## 3. `native.json`
 
 ```json
 {
   "schema": 1,
-  "profile": "ask",
+  "type": "ask",
   "version": 1
 }
 ```
@@ -38,7 +38,7 @@ a profile may suggest a suffix like `.ask.xdc`. clients can use it to reserve sp
 | field | type | required | rule |
 | --- | --- | --- | --- |
 | `schema` | integer | yes | must be `1`. any other value disables native rendering |
-| `profile` | string | yes | lowercase ASCII matching `^[a-z][a-z0-9-]{0,31}$` |
+| `type` | string | yes | lowercase ASCII matching `^[a-z][a-z0-9-]{0,31}$` |
 | `version` | integer | yes | integer `>= 1`. reject anything higher than what the client supports |
 
 clients must ignore unknown top-level fields so future extensions (like `signer_pk` for signed group updates) do not break v1
@@ -47,14 +47,14 @@ if `native.json` is missing, over 1,024 bytes, invalid JSON, or fails any rule a
 
 ## 4. trust boundaries
 
-Delta Chat does not attach a core-verified sender to each WebXDC status update. each profile has to state its own trust rule
+Delta Chat does not attach a core-verified sender to each WebXDC status update. each type has to state its own trust rule
 
-for single-authority bot profiles (like `ask` v1), a client must only draw the card natively when all four checks pass:
+for single-authority bot types (like `ask` v1), a client must only draw the card natively when all four checks pass:
 
 1. the message is incoming (not sent by the local user)
 2. the chat is a 1:1 chat
 3. the peer contact is a bot (`isBot == true`)
-4. `native.json` is valid and matches a supported `(profile, version)`
+4. `native.json` is valid and matches a supported `(type, version)`
 
 outside those conditions, such as in a group where anyone could spoof the bot's updates, v1 clients fall back to the normal WebXDC bubble
 
@@ -69,12 +69,12 @@ schema v1 leaves room for two later additions without breaking old clients:
 
 all user-visible strings in status updates are plain text. clients must:
 
-1. strip Unicode control characters (`Cc`), keeping `\n` only where the profile allows multiline text
+1. strip Unicode control characters (`Cc`), keeping `\n` only where the type allows multiline text
 2. strip bidi control marks (`U+061C`, `U+200E`, `U+200F`, `U+202A` to `U+202E`, `U+2066` to `U+2069`)
 3. keep zero-width joiners (`U+200D`) and variation selectors needed by emoji and scripts
 4. trim leading and trailing whitespace
 5. count string length in Unicode code points after sanitization
-6. never render profile strings as HTML, Markdown, or auto-links unless a profile asks for it
+6. never render type strings as HTML, Markdown, or auto-links unless a type asks for it
 
 ### update size limit
 
@@ -82,7 +82,7 @@ the JSON you pass to `send_webxdc_status_update` must fit in 8,192 UTF-8 bytes a
 
 ## 6. ephemeral realtime transport (`webxdc_realtime`)
 
-interactive profiles such as `screen` and `terminal` use Delta Chat's `webxdc_realtime` (Iroh) channel for live, ephemeral data that must never be stored in persistent message history. the core strips its own sequence numbers and the sender identity before delivering bytes. it can drop messages under load and does not replay them for clients that join later. profiles using `webxdc_realtime` share these rules:
+interactive types such as `screen` and `terminal` use Delta Chat's `webxdc_realtime` (Iroh) channel for live, ephemeral data that must never be stored in persistent message history. the core strips its own sequence numbers and the sender identity before delivering bytes. it can drop messages under load and does not replay them for clients that join later. types using `webxdc_realtime` share these rules:
 
 ### session binding (`sid`)
 
@@ -112,4 +112,4 @@ drop unknown types, wrong-direction types, malformed headers, and duplicate or o
 
 - additive changes stay on the same major `version`. old clients ignore unknown fields
 - breaking changes bump `version` (`1` to `2`). old clients see an unsupported version and fall back to `index.html`
-- the fixtures in `fixtures/<profile>/v<version>/` define the expected behavior. both native clients and the reference fallback must pass them
+- the fixtures in `fixtures/<type>/v<version>/` define the expected behavior. both native clients and the reference fallback must pass them

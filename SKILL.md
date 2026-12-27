@@ -30,7 +30,7 @@ use this skill to ask a user a question or get their approval for a tool call in
 
 - see `docs/bot-guide.md` for the full bot guide
 - see `spec/core.md` for the shared envelope and trust rules
-- see `spec/profiles/ask/v1.md` and `schemas/ask.v1.schema.json` for the `ask` v1 rules
+- see `spec/types/ask/v1.md` and `schemas/ask.v1.schema.json` for the `ask` v1 rules
 - find the fixtures in `fixtures/ask/v1/*.json` and run them with `node tests/conformance.mjs`
 - use `examples/ask-v1-python/ask_bot.py` for Python (Hermes)
 - use `examples/ask-v1-typescript/ask-bot.ts` for TypeScript (OpenClaw)

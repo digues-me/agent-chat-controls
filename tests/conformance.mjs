@@ -12,7 +12,7 @@ const manifestRaw = fs.readFileSync(manifestPath);
 assert.ok(manifestRaw.byteLength <= 1024, "native.json exceeds 1024 bytes");
 const manifest = JSON.parse(manifestRaw.toString("utf8"));
 assert.equal(manifest.schema, 1);
-assert.equal(manifest.profile, "ask");
+assert.equal(manifest.type, "ask");
 assert.equal(manifest.version, 1);
 
 // 2. Validate JSON Schema files parse cleanly.
