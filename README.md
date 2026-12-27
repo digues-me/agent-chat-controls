@@ -21,7 +21,7 @@ core envelope, `native.json` rules, trust boundaries, and text sanitization live
 
 ## planned next
 
-- `assistant-task`: bot task card with live steps, a Stop button, and inline questions
+- `assistant-task`: bot task card with live steps and a Stop button
 - `secret`: sealed secret or API key prompt using an ephemeral public key (`handoff_pk`) so secrets never sit in plain text in update history
 - `poll` v2 + `signer_pk` / `sig`: signed updates so verified polls and bot cards work safely in group chats
 - `webxdc_realtime` binding: optional live streaming over iroh for token streaming and live status
