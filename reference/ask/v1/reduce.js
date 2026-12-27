@@ -181,7 +181,14 @@ export function reduceAskUpdates(updates) {
     if (candidate.state !== "open") {
       pendingAction = null;
     } else if (pendingAction !== null) {
-      pendingAction = validateAction({ v: 1, ...pendingAction }, snapshot);
+      const revalidatePayload = { v: 1, action: pendingAction.action };
+      if (Array.isArray(pendingAction.options) && pendingAction.options.length > 0) {
+        revalidatePayload.options = pendingAction.options;
+      }
+      if (pendingAction.text !== undefined) {
+        revalidatePayload.text = pendingAction.text;
+      }
+      pendingAction = validateAction(revalidatePayload, snapshot);
     }
   }
 
