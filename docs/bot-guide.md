@@ -1,12 +1,12 @@
 # bot and agent guide (`ask` v1)
 
-this guide shows how to send native inline `ask` v1 cards from any Delta Chat or Chatmail bot or agent framework (OpenClaw, Hermes, PicoClaw, or custom JSON-RPC bots)
+send inline `ask` v1 cards from any Delta Chat or Chatmail bot or agent framework (OpenClaw, Hermes, PicoClaw, or custom JSON-RPC bots)
 
-clients that support `webxdc-native` (like Digues) draw the card inline inside the bubble. every other Delta Chat client falls back to the bundled `index.html`
+clients that support `webxdc-native` (like Digues) draw the card in the message bubble. every other Delta Chat client falls back to the bundled `index.html`
 
 ## security and trust boundary
 
-Delta Chat does not attach a core-verified sender to WebXDC status updates (`get_webxdc_status_updates`), so:
+Delta Chat does not attach a core-verified sender to WebXDC status updates returned by `get_webxdc_status_updates`
 
 - never send `ask` v1 cards in group chats or broadcasts. any member in a group can send a status update and approve a command for someone else. use plain text outside 1:1 chats until signed v2 updates exist
 - only send `ask` v1 cards in a 1:1 chat with an authorized user, and enforce your framework's allowlist or approval policy before accepting an answer
@@ -15,7 +15,7 @@ Delta Chat does not attach a core-verified sender to WebXDC status updates (`get
 
 ## pack `ask-v1.ask.xdc` once
 
-you do not need to write any HTML or JS. pack the reference fallback once and reuse that same ~5 KB `.ask.xdc` file for every prompt:
+pack the supplied HTML and JS once and reuse the same ~5 KB `.ask.xdc` file for every prompt
 
 ```sh
 ./scripts/pack-ask-v1.sh
@@ -24,9 +24,9 @@ you do not need to write any HTML or JS. pack the reference fallback once and re
 
 keep `ask-v1.ask.xdc` next to your bot or channel plugin. every prompt sends this same file as a `Webxdc` attachment and updates its state with WebXDC status updates
 
-## the 3-step lifecycle
+## sending a prompt and handling the reply
 
-### 1. validate and send `.ask.xdc` + opening snapshot (`seq: 1`)
+### 1. send `.ask.xdc` and the opening snapshot (`seq: 1`)
 
 validate the snapshot and its UTF-8 byte length (<= 8,192 bytes) before sending the message. then send the file with `viewtype: "Webxdc"` and send `seq: 1` with `state: "open"`:
 
@@ -52,7 +52,7 @@ validate the snapshot and its UTF-8 byte length (<= 8,192 bytes) before sending 
 }
 ```
 
-### 2. listen for `WebxdcStatusUpdate` and validate strictly
+### 2. listen for `WebxdcStatusUpdate` and check the reply
 
 when the user answers, the client sends `payload.action == "answer"`:
 
@@ -80,9 +80,9 @@ if the user cancels without picking an option, the client may send:
 }
 ```
 
-validate strictly on the bot and drop any malformed action whole instead of trying to repair it:
+validate each action on the bot. drop the whole action if it fails a check
 
-- serialize handling per `(accountId, msgId)` so concurrent events or timeouts never resolve one card twice
+- serialize handling per `(accountId, msgId)` so concurrent events or timeouts never resolve the same card twice
 - ignore all updates once a card is terminal (`answered`, `cancelled`, `expired`), and ignore the bot's own echoed updates
 - reject `options` that are not a non-empty array of unique, known option IDs (max 1 when `selection == "single"`)
 - reject `text` when `allowFreeText == false`, or if stripping control/bidi marks leaves < 1 or > 500 Unicode code points (never truncate)
@@ -117,7 +117,7 @@ right after accepting an answer, send `seq: 2` with `state: "answered"`, the san
 }
 ```
 
-on `dismiss`, cancellation, or timeout, send `seq: 2` with `state: "cancelled"` or `state: "expired"` (no `answer`, no `notify`)
+on `dismiss`, cancellation, or timeout, send `seq: 2` with `state: "cancelled"` or `state: "expired"` and leave out `answer` and `notify`
 
 ## framework notes
 
@@ -138,9 +138,9 @@ on `dismiss`, cancellation, or timeout, send `seq: 2` with `state: "cancelled"` 
 - PicoClaw's Delta Chat channel (`pkg/channels/deltachat`) is in Go and currently polls `wait_next_msgs`, which does not deliver `WebxdcStatusUpdate`
 - add a background `get_next_event_batch` loop watching for `WebxdcStatusUpdate` (`msgId`), then call `get_webxdc_status_updates` and `send_webxdc_status_update` over the same JSON-RPC connection
 
-### operational details
+### long approvals and restarts
 
-- if a command or diff is over 500 code points, send the full text or file as a normal message first and put a clearly marked excerpt in `details` instead of silently truncating what the user is approving
+- never silently shorten what the user is approving. if a command or diff is over 500 code points, send the full text or file as a normal message first and put a clearly marked excerpt in `details`
 - persist `(accountId, msgId, snapshot, lastSerial, toolCallId)` across restarts. on startup, poll every open card and either deliver its answer or close it as `expired`
 - JSON Schema alone does not enforce all cross-field rules: check 1..8 options with unique `id` (`^[A-Za-z0-9_-]{1,32}$`), `title` <= 80, `prompt`/`details` <= 500, `label` <= 60, `description` <= 120, `approval` only with `selection: "single"`, non-empty `summary` on every snapshot, `notify` only on `seq: 1`, and serialized update <= 8,192 UTF-8 bytes (always use `ensure_ascii=False` in Python)
 
@@ -155,7 +155,7 @@ on `dismiss`, cancellation, or timeout, send `seq: 2` with `state: "cancelled"` 
 if a card shows up as a normal WebXDC bubble instead of a native card:
 
 1. check `get_config("bot") == "1"` on the bot account
-2. check you sent it in a 1:1 chat (groups fall back to `index.html` and should not be used for approvals)
+2. check that you sent it in a 1:1 chat. groups open `index.html` and should never be used for approvals
 3. check `native.json` is at the zip root, valid UTF-8, <= 1,024 bytes, with `schema: 1`, `profile: "ask"`, `version: 1`
 4. check `seq: 1` passes all validation rules and fits in 8,192 UTF-8 bytes
-5. check the bot echoes `seq: 2, state: "answered"` when it accepts `action: "answer"`, otherwise native cards stay on `Sent`
+5. check the bot echoes `seq: 2, state: "answered"` when it accepts `action: "answer"`. until the echo arrives, native cards stay on `Sent`
