@@ -1,8 +1,8 @@
 <h1 align="center">webxdc-native</h1>
 
 <p align="center">
-  <strong>Open spec for rendering <a href="https://webxdc.org">WebXDC</a> cards natively in Delta Chat clients</strong><br>
-  Native inline UI in <a href="https://github.com/digues-me/digues-ios">Digues</a>, with automatic <code>index.html</code> fallback in <a href="https://github.com/trufae/parla">Parla</a> and any <a href="https://delta.chat">Delta Chat</a> client
+  <strong>Native inline chat primitives and bot cards over <a href="https://webxdc.org">WebXDC</a></strong><br>
+  Polls, sticker packs, agent questions and approvals rendered natively in <a href="https://github.com/digues-me/digues-ios">Digues</a>, with automatic <code>index.html</code> fallback in <a href="https://github.com/trufae/parla">Parla</a> and any <a href="https://delta.chat">Delta Chat</a> client
 </p>
 
 <p align="center">
@@ -25,9 +25,11 @@ This repo ships the protocol spec, JSON Schemas, conformance fixtures and zero-d
 
 ## Why
 
-WebXDC lets bots and users ship interactive apps over Delta Chat and chatmail without servers or core changes. That works well for full mini-apps, but opening a WebView just to answer a quick question, approve a command, vote in a poll or add a sticker pack feels heavy
+WebXDC works well for full custom mini-apps where each app brings its own HTML UI. Opening a WebView just to vote in a poll, add a sticker pack, answer a bot question or approve a tool call feels heavy
 
-`webxdc-native` puts a small `native.json` at the root of an `.xdc` zip to declare a versioned `type`. Clients that support that type draw it natively inline using the same WebXDC status updates. Clients that do not, or that reject an invalid file, open `index.html` like any normal WebXDC app
+`webxdc-native` is not for arbitrary WebXDC apps. It defines standard schemas for common chat primitives and bot cards where a consistent native bubble is the primary UI, and `index.html` acts as the compatibility fallback
+
+A small `native.json` at the root of the `.xdc` zip declares a versioned `type`. Clients that support that type draw it natively inline using the same WebXDC status updates. Clients that do not, or that reject an invalid file, open `index.html` like any normal WebXDC app
 
 ## Types
 
