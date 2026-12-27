@@ -1,29 +1,29 @@
-# `webxdc-native` Core Specification (Schema v1)
+# `webxdc-native` Core Spec (Schema v1)
 
-This document defines the common envelope, manifest, validation rules, and security model shared by all `webxdc-native` profiles.
+This doc defines the shared envelope, `native.json`, validation rules, and trust boundaries for all `webxdc-native` profiles.
 
-## 1. Design goals
+## 1. Goals
 
-- **Progressive enhancement:** Every `webxdc-native` package is a valid `.xdc` archive with a working `index.html` fallback. Clients that ignore `native.json` still work.
-- **Zero core changes:** Everything travels over standard WebXDC attachments and `send_webxdc_status_update` / `get_webxdc_status_updates`.
-- **No privileges granted:** `native.json` declares data-format compatibility only. It grants no network, filesystem, contact, or account access.
-- **Deterministic state:** Every profile specifies a pure reducer over the ordered list of status updates. Native clients and the bundled `index.html` must produce the same state from the same updates.
-- **Strict validation, safe fallback:** Invalid manifests or unsupported versions disable native rendering and fall back to the normal WebXDC bubble. Invalid status updates are dropped whole without corrupting prior valid state.
+- Every package is still a normal `.xdc` zip with a working `index.html`. Clients that ignore `native.json` keep working
+- Nothing changes in the Delta Chat core. Everything runs on normal `.xdc` attachments and `send_webxdc_status_update` / `get_webxdc_status_updates`
+- `native.json` only declares format compatibility. It grants no network, file, contact, or account access
+- Every profile defines a pure reducer over the ordered update list. Native clients and `index.html` must produce the exact same state
+- Bad manifests or newer versions fall back to the normal WebXDC bubble. Bad updates are dropped whole without touching the last valid state
 
 ## 2. Package format (`.xdc`)
 
-A `webxdc-native` archive is a standard WebXDC ZIP file containing at its root:
+A `webxdc-native` file is a normal WebXDC zip with these files at the root:
 
 - `manifest.toml` (standard WebXDC manifest)
-- `index.html` (working fallback UI)
-- `native.json` (UTF-8 JSON, at most 1,024 bytes)
-- Optional assets (`icon.png`, `reduce.js`, etc.)
+- `index.html` (working web fallback)
+- `native.json` (UTF-8 JSON, max 1,024 bytes)
+- optional assets (`icon.png`, `reduce.js`, etc.)
 
-Unless a profile specifies a tighter or looser cap, total uncompressed archive size SHOULD stay under **64 KB** so packages load synchronously and avoid layout shift.
+Unless a profile sets a different cap, keep the uncompressed archive under 64 KB so clients can read it quickly without layout shift.
 
 ### Filename hint
 
-Profiles may define a filename suffix (for example `.ask.xdc`). Clients MAY use the suffix to reserve an approximate card height before inspecting the ZIP, but **`native.json` is always authoritative**.
+A profile may suggest a suffix like `.ask.xdc`. Clients can use it to reserve space on the first frame before opening the zip, but `native.json` is what actually decides.
 
 ## 3. `native.json`
 
@@ -37,49 +37,51 @@ Profiles may define a filename suffix (for example `.ask.xdc`). Clients MAY use 
 
 | Field | Type | Required | Rule |
 | --- | --- | --- | --- |
-| `schema` | integer | yes | Must be `1`. Any other value means no native rendering. |
-| `profile` | string | yes | Lowercase ASCII identifier matching `^[a-z][a-z0-9-]{0,31}$`. |
-| `version` | integer | yes | Positive integer (`>= 1`). Clients must reject any version higher than the highest version they implement for that profile. |
+| `schema` | integer | yes | Must be `1`. Any other value disables native rendering |
+| `profile` | string | yes | Lowercase ASCII matching `^[a-z][a-z0-9-]{0,31}$` |
+| `version` | integer | yes | Integer `>= 1`. Reject anything higher than what the client supports |
 
-Unknown top-level fields MUST be ignored by v1 clients for forward compatibility (for example, a future `signer_pk` field for signed group updates).
+Clients must ignore unknown top-level fields so future extensions (like `signer_pk` for signed group updates) do not break v1.
 
-If `native.json` is missing, exceeds 1,024 bytes, is not valid UTF-8 JSON, or fails any rule above, the client MUST treat the message as an ordinary WebXDC attachment.
+If `native.json` is missing, over 1,024 bytes, invalid JSON, or fails any rule above, treat the message as a normal WebXDC attachment.
 
-## 4. Trust and sender boundaries
+## 4. Trust boundaries
 
-Delta Chat's `webxdc` status updates do not currently carry a core-verified sender identity on each update. Profiles therefore declare their trust model explicitly:
+Delta Chat does not attach a core-verified sender to each WebXDC status update. Each profile has to state its own trust rule.
 
-- **Single-authority bot profiles (e.g. `ask` v1):** In schema v1 without signed updates, a client MUST render the card natively **only** when all of the following hold:
-  1. The message is incoming (not sent by the local user).
-  2. The chat is a 1:1 chat.
-  3. The peer contact is marked as a bot (`isBot == true`).
-  4. `native.json` is valid and matches a supported `(profile, version)`.
-- Outside these conditions (for example, in a group chat where any member could forge a bot snapshot), v1 clients MUST fall back to the standard WebXDC bubble until a signed-update extension is standardized.
+For single-authority bot profiles (like `ask` v1), a client must only draw the card natively when all four checks pass:
 
-### Reserved future extensions (non-normative)
+1. The message is incoming (not sent by the local user)
+2. The chat is a 1:1 chat
+3. The peer contact is a bot (`isBot == true`)
+4. `native.json` is valid and matches a supported `(profile, version)`
 
-The v1 envelope intentionally leaves room for two extensions without breaking existing clients:
+Outside those conditions, such as in a group where anyone could spoof the bot's updates, v1 clients fall back to the normal WebXDC bubble.
 
-- **Signed updates (`signer_pk` + `sig`):** Embedding a public signing key in `native.json` and signing authoritative updates so single-authority cards can be rendered safely in group chats.
-- **Sealed secret handoff:** Delivering sensitive values encrypted to an ephemeral public key with expiration, avoiding plaintext secrets in chat update history.
+### Planned extensions
 
-## 5. Text sanitization and limits
+Schema v1 leaves room for two later additions without breaking old clients:
 
-All user-visible strings in status updates are **plain text**. Clients MUST:
+- signed updates (`signer_pk` in `native.json` + `sig` on updates) so single-authority cards can work safely in group chats
+- sealed secret handoff using an ephemeral public key with expiry, so sensitive values never sit in plain text in update history
 
-1. Strip Unicode control characters (General Category `Cc`), except `\n` where a profile explicitly permits multiline text.
-2. Strip bidirectional override/isolate marks (`U+061C`, `U+200E`, `U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`).
-3. Preserve zero-width joiners (`U+200D`) and variation selectors needed by emoji and scripts.
-4. Trim leading and trailing whitespace.
-5. Measure string lengths in Unicode scalar values (code points) **after** sanitization.
-6. Never parse profile strings as HTML, Markdown, or clickable auto-links unless a profile explicitly opts in.
+## 5. Plain-text rules and limits
+
+All user-visible strings in status updates are plain text. Clients must:
+
+1. Strip Unicode control characters (`Cc`), keeping `\n` only where the profile allows multiline text
+2. Strip bidi control marks (`U+061C`, `U+200E`, `U+200F`, `U+202A` to `U+202E`, `U+2066` to `U+2069`)
+3. Keep zero-width joiners (`U+200D`) and variation selectors needed by emoji and scripts
+4. Trim leading and trailing whitespace
+5. Count string length in Unicode code points after sanitization
+6. Never render profile strings as HTML, Markdown, or auto-links unless a profile asks for it
 
 ### Update size limit
 
-The serialized JSON passed to `send_webxdc_status_update` MUST be at most **8,192 bytes** of UTF-8.
+The serialized JSON passed to `send_webxdc_status_update` must be at most 8,192 bytes of UTF-8.
 
-## 6. Versioning and compatibility
+## 6. Versioning
 
-- Profiles evolve additively within a major `version`: new optional fields may be added, and older clients ignore unknown fields.
-- Breaking changes increment `version` (`1` -> `2`). Older clients see an unsupported version in `native.json` and automatically fall back to `index.html`.
-- Conformance fixtures under `fixtures/<profile>/v<version>/` are normative: any compliant native client and reference fallback MUST pass all fixtures for the versions it claims to support.
+- Additive changes stay on the same major `version`. Old clients ignore unknown fields
+- Breaking changes bump `version` (`1` to `2`). Old clients see an unsupported version and fall back to `index.html`
+- Fixtures under `fixtures/<profile>/v<version>/` are the source of truth. Both native clients and the reference fallback must pass them

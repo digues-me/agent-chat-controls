@@ -31,7 +31,7 @@ for (const file of fixtureFiles) {
   const fixture = JSON.parse(fs.readFileSync(path.join(fixturesDir, file), "utf8"));
   const actual = reduceAskUpdates(fixture.updates);
   assert.deepEqual(actual, fixture.expected, `Fixture failed: ${file} (${fixture.name})`);
-  console.log(`PASS  ${file} — ${fixture.name}`);
+  console.log(`PASS  ${file}: ${fixture.name}`);
   passed += 1;
 }
 

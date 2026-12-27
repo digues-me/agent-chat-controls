@@ -1,30 +1,30 @@
 # webxdc-native
 
-An open, client-neutral specification for rendering lightweight [WebXDC](https://webxdc.org) packages natively inside messaging clients, with automatic fallback to the bundled `index.html` on clients that do not implement a profile.
+An open spec for drawing small [WebXDC](https://webxdc.org) apps natively inside chat clients, with automatic fallback to the bundled `index.html` when a client does not know the profile.
 
 ## Why
 
-WebXDC lets bots and users ship interactive apps over standard Delta Chat / Chatmail without servers or core protocol changes. For small, frequent interactions—such as an AI agent asking a multiple-choice question, requesting an approval, or posting a poll—opening a full WebView feels heavy.
+WebXDC lets bots and users send interactive apps over Delta Chat and Chatmail without servers or core changes. That works well for full mini-apps, but opening a WebView just to tap one button or approve an action feels slow and out of place.
 
-`webxdc-native` defines:
+`webxdc-native` adds three things on top of normal `.xdc` files:
 
-1. **A tiny capability manifest (`native.json`)** at the root of an `.xdc` archive declaring a versioned profile.
-2. **Versioned profiles** with strict JSON schemas, deterministic pure reducers over `webxdc` status updates, and plain-text sanitization rules.
-3. **Language-agnostic conformance fixtures** so native clients (Swift, Kotlin, Rust, GTK, CLI) and the bundled HTML/JS fallback produce identical state.
+- a small `native.json` file at the zip root that names the profile and version
+- versioned profiles with strict schemas, plain-text rules, and a pure reducer over status updates
+- shared test fixtures so native clients (Swift, Kotlin, Rust, GTK, CLI) and the HTML fallback always reach the same state
 
-Clients that understand a profile render the message inline as a native card. Clients that do not—or that reject an invalid package—fall back to the standard WebXDC WebView.
+If a client knows the profile, it draws the card inline. If it does not, or if anything fails validation, it just opens `index.html` like any other WebXDC app.
 
-## Repository layout
+## Layout
 
 ```text
 spec/
-  core.md                 Envelope, native.json, security model, sanitization
+  core.md                 native.json format, limits, trust rules, text sanitization
   profiles/
-    ask/v1.md             Interactive question and approval card (v1)
-schemas/                  JSON Schema definitions
-fixtures/                 Golden conformance vectors (updates -> expected state)
-reference/                Minimal zero-dependency fallback HTML/JS implementations
-tests/                    Conformance test runner
+    ask/v1.md             question and approval card (v1)
+schemas/                  JSON Schema files
+fixtures/                 conformance vectors (updates -> expected state)
+reference/                zero-dependency HTML/JS fallback
+tests/                    conformance test runner
 ```
 
 ## Profiles
@@ -33,7 +33,7 @@ tests/                    Conformance test runner
 | --- | --- | --- | --- |
 | `ask` | 1 | Draft (`v0.1`) | [`spec/profiles/ask/v1.md`](spec/profiles/ask/v1.md) |
 
-## Running conformance tests
+## Tests
 
 ```sh
 node tests/conformance.mjs
@@ -41,4 +41,4 @@ node tests/conformance.mjs
 
 ## License
 
-MIT. Any client or bot—regardless of its own license—may implement the specification, embed the schemas and fixtures, or bundle the reference fallback.
+MIT. Any client or bot can use the spec, schemas, fixtures, and reference fallback.
