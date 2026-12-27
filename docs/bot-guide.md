@@ -1,8 +1,8 @@
-# bot and agent guide (`ask` v1)
+# implementer guide (`ask` v1)
 
-send inline `ask` v1 cards from any Delta Chat or Chatmail bot or agent framework (OpenClaw, Hermes, PicoClaw, or custom JSON-RPC bots)
+send inline `ask` v1 cards directly from a custom Delta Chat or Chatmail bot or channel plugin over JSON-RPC. if you just want to connect an existing agent (Claude Code, Codex, Hermes, OpenClaw) to your device, use [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge) instead
 
-clients that support `webxdc-native` (like Digues) draw the card in the message bubble. every other Delta Chat client falls back to the bundled `index.html`
+clients that support `webxdc-native` (like [Digues](https://github.com/digues-me/digues-ios)) draw the card in the message bubble. every other Delta Chat client (including [Parla](https://github.com/trufae/parla) and Delta Chat) falls back to the bundled `index.html`
 
 ## security and trust boundary
 
@@ -123,13 +123,13 @@ on `dismiss`, cancellation, or timeout, send `seq: 2` with `state: "cancelled"` 
 
 ### OpenClaw (TypeScript, `@deltachat/jsonrpc-client`)
 
-- `ask_user` takes 1-3 questions per call, so send one `ask` card per question (generate IDs like `o0`, `o1` and map them back to the original labels)
+- `ask_user` takes 1-3 questions per call: send a single root `ask` card for 1 question, or a batch `questions[]` card for 2-3 questions (generate IDs like `o0`, `o1` and map them back to the original labels)
 - tool approvals map to `kind: "approval"`, `selection: "single"`, `primary` and `destructive` buttons, enforcing OpenClaw's approval policy on the authorized 1:1 chat
 - subscribe with `dc.getContextEvents(accountId).on("WebxdcStatusUpdate", ({ msgId }) => ...)` and use [`examples/ask-v1-typescript/ask-bot.ts`](../examples/ask-v1-typescript/ask-bot.ts)
 
 ### Hermes (Python, `deltachat-rpc-client`)
 
-- Hermes calls its tool `clarify` (1-5 questions, optional choices, long labels). send open-ended questions with no choices as plain text, and choice questions as one `ask` card per question with labels <= 60 code points
+- Hermes calls its tool `clarify` (1-5 questions, optional choices, long labels). send open-ended questions with no choices as plain text, and group 2-4 choice questions into a batch `questions[]` card (or split 5 questions into two cards) with labels <= 60 code points
 - subscribe with `@hooks.on(events.RawEvent(EventType.WEBXDC_STATUS_UPDATE))`, never block inside the hook, and offload sync RPC calls with `asyncio.to_thread` in asyncio gateways
 - use [`examples/ask-v1-python/ask_bot.py`](../examples/ask-v1-python/ask_bot.py)
 
@@ -144,11 +144,10 @@ on `dismiss`, cancellation, or timeout, send `seq: 2` with `state: "cancelled"` 
 - persist `(accountId, msgId, snapshot, lastSerial, toolCallId)` across restarts. on startup, poll every open card and either deliver its answer or close it as `expired`
 - JSON Schema alone does not enforce all cross-field rules: check 1..8 options with unique `id` (`^[A-Za-z0-9_-]{1,32}$`), `title` <= 80, `prompt`/`details` <= 500, `label` <= 60, `description` <= 120, `approval` only with `selection: "single"`, non-empty `summary` on every snapshot, `notify` only on `seq: 1`, and serialized update <= 8,192 UTF-8 bytes (always use `ensure_ascii=False` in Python)
 
-## helpers and skill
+## helpers
 
 - Python helper (`deltachat-rpc-client`): [`examples/ask-v1-python/ask_bot.py`](../examples/ask-v1-python/ask_bot.py)
 - TypeScript helper (`@deltachat/jsonrpc-client`): [`examples/ask-v1-typescript/ask-bot.ts`](../examples/ask-v1-typescript/ask-bot.ts)
-- agent skill: [`SKILL.md`](../SKILL.md)
 
 ## troubleshooting
 
