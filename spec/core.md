@@ -41,7 +41,7 @@ a type may suggest a suffix like `.ask.xdc`. clients can use it to reserve space
 | `type` | string | yes | lowercase ASCII matching `^[a-z][a-z0-9-]{0,31}$` |
 | `version` | integer | yes | integer `>= 1`. reject anything higher than what the client supports |
 
-clients must ignore unknown top-level fields so future extensions (like `signer_pk` for signed group updates) do not break v1
+a type can require extra top-level fields in `native.json`, like `aspectRatio` in `html` v1. every client must ignore fields it doesn't know, including top-level fields for types it doesn't support. this keeps extensions like `signer_pk` for signed group updates from breaking v1
 
 if `native.json` is missing, over 1,024 bytes, invalid JSON, or fails any rule above, treat the message as a normal WebXDC attachment
 
