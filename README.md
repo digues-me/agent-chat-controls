@@ -1,57 +1,39 @@
 # webxdc-native
 
-An open spec for drawing small [WebXDC](https://webxdc.org) apps natively inside chat clients, with automatic fallback to the bundled `index.html` when a client does not know the profile
+open spec for rendering small [WebXDC](https://webxdc.org) apps natively inside chat clients, with automatic fallback to the bundled `index.html` when a client does not support the profile
 
-## Why
+## why
 
-WebXDC lets bots and users send interactive apps over Delta Chat and Chatmail without servers or core changes. That works well for full mini-apps, but opening a WebView just to tap one button, approve an action, or install a sticker pack feels slow and out of place
+WebXDC lets bots and users ship interactive apps over Delta Chat and Chatmail without servers or core changes. that works great for full mini-apps, but opening a WebView just to answer a quick question, vote in a poll, or add a sticker pack feels heavy
 
-`webxdc-native` adds three things on top of normal `.xdc` files:
+`webxdc-native` puts a small `native.json` at the root of an `.xdc` zip to declare a versioned profile. clients that know the profile draw it natively inline using the same WebXDC status updates. clients that do not, or that reject an invalid file, just open `index.html` like any normal WebXDC app
 
-- a small `native.json` file at the zip root that names the profile and version
-- versioned profiles with strict schemas, plain-text rules, and deterministic state
-- shared test fixtures so native clients (Swift, Kotlin, Rust, GTK, CLI) and the HTML fallback always reach the same state
+## profiles
 
-If a client knows the profile, it draws the card inline. If it does not, or if anything fails validation, it just opens `index.html` like any other WebXDC app
-
-## Layout
-
-```text
-spec/
-  core.md                   native.json format, limits, trust rules, text sanitization
-  profiles/
-    ask/v1.md               question and approval card (v1)
-    sticker-pack/v1.md      installable sticker pack (v1)
-schemas/                    JSON Schema files
-fixtures/                   conformance vectors (updates -> expected state)
-reference/                  zero-dependency HTML/JS fallback
-tests/                      conformance test runner
-```
-
-## Profiles
-
-| Profile | Version | Status | Spec |
+| profile | version | status | spec |
 | --- | --- | --- | --- |
-| `sticker-pack` | 1 | Shipped | [`spec/profiles/sticker-pack/v1.md`](spec/profiles/sticker-pack/v1.md) |
-| `ask` | 1 | Draft (`v0.1`) | [`spec/profiles/ask/v1.md`](spec/profiles/ask/v1.md) |
+| `sticker-pack` | 1 | shipped | [`spec/profiles/sticker-pack/v1.md`](spec/profiles/sticker-pack/v1.md) |
+| `poll` | 1 | shipped | [`spec/profiles/poll/v1.md`](spec/profiles/poll/v1.md) |
+| `ask` | 1 | draft (`v0.1`) | [`spec/profiles/ask/v1.md`](spec/profiles/ask/v1.md) |
 
-## Planned profiles and extensions
+core envelope, `native.json` rules, trust boundaries, and text sanitization live in [`spec/core.md`](spec/core.md)
 
-Things we plan to add next as separate versioned profiles or core extensions:
+## planned next
 
-- `assistant-task`: long-running bot task card with live steps, a Stop button, and inline questions
-- `poll`: native group polls with open, mixed, and signed/verified voting modes
+- `assistant-task`: bot task card with live steps, a Stop button, and inline questions
 - `sticker-catalog`: browsable sticker shelf with local search and on-demand pack delivery
-- `secret`: sealed secret or API key prompt using an ephemeral public key (`handoff_pk`) so sensitive values never sit in plain text in update history
-- `signer_pk` + `sig` (core extension): signed status updates so single-authority bot cards like `ask` and `assistant-task` can render safely in group chats too
-- `webxdc_realtime` binding (core extension): optional live streaming over iroh for token streaming and live header status
+- `secret`: sealed secret or API key prompt using an ephemeral public key (`handoff_pk`) so secrets never sit in plain text in update history
+- `poll` v2 + `signer_pk` / `sig`: signed updates so verified polls and bot cards work safely in group chats
+- `webxdc_realtime` binding: optional live streaming over iroh for token streaming and live status
 
-## Tests
+## repo layout
 
-```sh
-node tests/conformance.mjs
-```
+- `spec/`: core spec and versioned profiles
+- `schemas/`: JSON Schema files
+- `fixtures/`: shared conformance vectors (updates -> expected state)
+- `reference/`: zero-dependency HTML/JS fallbacks
+- `tests/`: conformance test runner (`node tests/conformance.mjs`)
 
-## License
+## license
 
-MIT. Any client or bot can use the spec, schemas, fixtures, and reference fallback
+MIT, so any client or bot can use the spec, schemas, fixtures, and reference fallbacks
