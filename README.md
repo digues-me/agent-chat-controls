@@ -26,12 +26,24 @@ core envelope, `native.json` rules, trust boundaries, and text sanitization live
 - `poll` v2 + `signer_pk` / `sig`: signed updates so verified polls and bot cards work safely in group chats
 - `webxdc_realtime` binding: optional live streaming over iroh for token streaming and live status
 
+## bot and agent integration
+
+building a Delta Chat or Chatmail bot or channel plugin (OpenClaw, Hermes, PicoClaw, or custom)?
+
+- quickstart guide: [`docs/bot-guide.md`](docs/bot-guide.md)
+- agent skill: [`SKILL.md`](SKILL.md)
+- pack the static `.ask.xdc` fallback: `./scripts/pack-ask-v1.sh`
+- minimal helpers: [`examples/ask-v1-python/ask_bot.py`](examples/ask-v1-python/ask_bot.py) and [`examples/ask-v1-typescript/ask-bot.ts`](examples/ask-v1-typescript/ask-bot.ts)
+
 ## repo layout
 
 - `spec/`: core spec and versioned profiles
 - `schemas/`: JSON Schema files
 - `fixtures/`: shared conformance vectors (updates -> expected state)
 - `reference/`: zero-dependency HTML/JS fallbacks
+- `docs/`: integration guides for bots and agent frameworks
+- `examples/`: minimal Python and TypeScript bot helpers
+- `scripts/`: packaging helpers (`pack-ask-v1.sh`)
 - `tests/`: conformance test runner (`node tests/conformance.mjs`)
 
 ## license
