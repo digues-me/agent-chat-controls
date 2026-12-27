@@ -1,6 +1,6 @@
 # `webxdc-native` Core Spec (Schema v1)
 
-This doc defines the shared envelope, `native.json`, validation rules, and trust boundaries for all `webxdc-native` profiles.
+This doc defines the shared envelope, `native.json`, validation rules, and trust boundaries for all `webxdc-native` profiles
 
 ## 1. Goals
 
@@ -19,11 +19,11 @@ A `webxdc-native` file is a normal WebXDC zip with these files at the root:
 - `native.json` (UTF-8 JSON, max 1,024 bytes)
 - optional assets (`icon.png`, `reduce.js`, etc.)
 
-Unless a profile sets a different cap, keep the uncompressed archive under 64 KB so clients can read it quickly without layout shift.
+Unless a profile sets a different cap, keep the uncompressed archive under 64 KB so clients can read it quickly without layout shift
 
 ### Filename hint
 
-A profile may suggest a suffix like `.ask.xdc`. Clients can use it to reserve space on the first frame before opening the zip, but `native.json` is what actually decides.
+A profile may suggest a suffix like `.ask.xdc`. Clients can use it to reserve space on the first frame before opening the zip, but `native.json` is what actually decides
 
 ## 3. `native.json`
 
@@ -41,13 +41,13 @@ A profile may suggest a suffix like `.ask.xdc`. Clients can use it to reserve sp
 | `profile` | string | yes | Lowercase ASCII matching `^[a-z][a-z0-9-]{0,31}$` |
 | `version` | integer | yes | Integer `>= 1`. Reject anything higher than what the client supports |
 
-Clients must ignore unknown top-level fields so future extensions (like `signer_pk` for signed group updates) do not break v1.
+Clients must ignore unknown top-level fields so future extensions (like `signer_pk` for signed group updates) do not break v1
 
-If `native.json` is missing, over 1,024 bytes, invalid JSON, or fails any rule above, treat the message as a normal WebXDC attachment.
+If `native.json` is missing, over 1,024 bytes, invalid JSON, or fails any rule above, treat the message as a normal WebXDC attachment
 
 ## 4. Trust boundaries
 
-Delta Chat does not attach a core-verified sender to each WebXDC status update. Each profile has to state its own trust rule.
+Delta Chat does not attach a core-verified sender to each WebXDC status update. Each profile has to state its own trust rule
 
 For single-authority bot profiles (like `ask` v1), a client must only draw the card natively when all four checks pass:
 
@@ -56,7 +56,7 @@ For single-authority bot profiles (like `ask` v1), a client must only draw the c
 3. The peer contact is a bot (`isBot == true`)
 4. `native.json` is valid and matches a supported `(profile, version)`
 
-Outside those conditions, such as in a group where anyone could spoof the bot's updates, v1 clients fall back to the normal WebXDC bubble.
+Outside those conditions, such as in a group where anyone could spoof the bot's updates, v1 clients fall back to the normal WebXDC bubble
 
 ### Planned extensions
 
@@ -78,7 +78,7 @@ All user-visible strings in status updates are plain text. Clients must:
 
 ### Update size limit
 
-The serialized JSON passed to `send_webxdc_status_update` must be at most 8,192 bytes of UTF-8.
+The serialized JSON passed to `send_webxdc_status_update` must be at most 8,192 bytes of UTF-8
 
 ## 6. Versioning
 
