@@ -18,6 +18,7 @@ core envelope, `native.json` rules, trust boundaries, text sanitization, and `we
 | --- | --- | --- | --- |
 | `ask` | 1 | draft (`v0.1`) | [`spec/types/ask/v1.md`](spec/types/ask/v1.md) |
 | `assistant-task` | 1 | draft | [`spec/types/assistant-task/v1.md`](spec/types/assistant-task/v1.md) |
+| `form` | 1 | draft | [`spec/types/form/v1.md`](spec/types/form/v1.md) |
 | `secret` | 1 | draft | [`spec/types/secret/v1.md`](spec/types/secret/v1.md) |
 | `screen` | 1 | draft (requires `webxdc_realtime`) | [`spec/types/screen/v1.md`](spec/types/screen/v1.md) |
 | `terminal` | 1 | draft (requires `webxdc_realtime`) | [`spec/types/terminal/v1.md`](spec/types/terminal/v1.md) |
@@ -30,6 +31,7 @@ core envelope, `native.json` rules, trust boundaries, text sanitization, and `we
 | --- | --- | --- | --- |
 | `poll` | 1 | shipped | [`spec/types/poll/v1.md`](spec/types/poll/v1.md) |
 | `presence` | 1 | draft (requires `webxdc_realtime`) | [`spec/types/presence/v1.md`](spec/types/presence/v1.md) |
+| `html` | 1 | draft | [`spec/types/html/v1.md`](spec/types/html/v1.md) |
 
 ### other
 
@@ -40,7 +42,6 @@ core envelope, `native.json` rules, trust boundaries, text sanitization, and `we
 
 ## planned next
 
-- `form`: structured multi-field input card (text, numbers, toggles, pickers) when a single `ask` prompt is not enough
 - `poll` v2 + `signer_pk` / `sig`: signed updates so verified polls and bot cards work safely in group chats
 
 ## bot and agent integration
