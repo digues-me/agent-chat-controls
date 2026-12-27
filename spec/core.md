@@ -80,7 +80,35 @@ All user-visible strings in status updates are plain text. Clients must:
 
 The serialized JSON passed to `send_webxdc_status_update` must be at most 8,192 bytes of UTF-8
 
-## 6. Versioning
+## 6. Ephemeral realtime transport (`webxdc_realtime`)
+
+Interactive profiles such as `screen` and `terminal` use Delta Chat's `webxdc_realtime` (Iroh) channel for live, ephemeral data that must never be stored in persistent message history. Core strips its own sequence numbers and sender identity before delivering bytes, can drop messages under load, and does not replay history to late joiners. Profiles using `webxdc_realtime` share these rules:
+
+### Session binding (`sid`)
+
+- each client connection attempt generates a fresh `sid`: 16 random bytes (32 lowercase hex chars in JSON status updates, 16 raw bytes in realtime frames)
+- `sid` separates concurrent or stale sessions (for example phone vs desktop); it does not authenticate the user
+- the bot only transitions a card to `active` after receiving a realtime `{"t":"hello"}` with the matching `sid` within 30 s of handling `connect`. nothing is attached and no input is accepted before that
+- `active` snapshots carry the current `sid`. at most one controller is active at a time: a newer completed handshake replaces the previous one, and a client seeing another `sid` closes its viewer
+- both sides drop any frame or action whose `sid` does not match the current session
+
+### Binary framing
+
+Every `webxdc_realtime` message has a 21-byte header followed by the body (total message <= 128,000 bytes):
+
+- `type` (1 byte): `0x01` UTF-8 JSON control, `0x02` PTY output bytes (bot only), `0x03` PTY input bytes (client only), `0x04` one complete JPEG frame (bot only)
+- `sid` (16 raw bytes)
+- `n` (uint32 big-endian, strictly increasing per sender and `sid`, starting at `0`)
+- `body` (0 to 127,979 bytes)
+
+Drop unknown types, wrong-direction types, malformed headers, and duplicate or out-of-order `n`.
+
+### Heartbeat and disconnect
+
+- both sides send `{"t":"ping"}` (`0x01`) every 5 s while connected (over the WebRTC `input` data channel when WebRTC is active, otherwise over `webxdc_realtime`)
+- if no valid frame arrives for 15 s, or on `disconnect`, the bot transitions `active` back to `waiting`, releases any held keys or pointer buttons, and keeps automation paused until `release`, `dismiss`, or `expiresAt` (so switching to a 2FA app does not abort the session)
+
+## 7. Versioning
 
 - Additive changes stay on the same major `version`. Old clients ignore unknown fields
 - Breaking changes bump `version` (`1` to `2`). Old clients see an unsupported version and fall back to `index.html`
