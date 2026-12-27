@@ -156,6 +156,6 @@ if a card shows up as a normal WebXDC bubble instead of a native card:
 
 1. check `get_config("bot") == "1"` on the bot account
 2. check that you sent it in a 1:1 chat. groups open `index.html` and should never be used for approvals
-3. check `native.json` is at the zip root, valid UTF-8, <= 1,024 bytes, with `schema: 1`, `profile: "ask"`, `version: 1`
+3. check `native.json` is at the zip root, valid UTF-8, <= 1,024 bytes, with `schema: 1`, `type: "ask"`, `version: 1`
 4. check `seq: 1` passes all validation rules and fits in 8,192 UTF-8 bytes
 5. check the bot echoes `seq: 2, state: "answered"` when it accepts `action: "answer"`. until the echo arrives, native cards stay on `Sent`
