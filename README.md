@@ -18,16 +18,18 @@ WebXDC lets bots and users ship interactive apps over Delta Chat and Chatmail wi
 | `ask` | 1 | draft (`v0.1`) | [`spec/profiles/ask/v1.md`](spec/profiles/ask/v1.md) |
 | `screen` | 1 | draft (requires `webxdc_realtime`) | [`spec/profiles/screen/v1.md`](spec/profiles/screen/v1.md) |
 | `terminal` | 1 | draft (requires `webxdc_realtime`) | [`spec/profiles/terminal/v1.md`](spec/profiles/terminal/v1.md) |
+| `secret` | 1 | draft | [`spec/profiles/secret/v1.md`](spec/profiles/secret/v1.md) |
+| `assistant-task` | 1 | draft | [`spec/profiles/assistant-task/v1.md`](spec/profiles/assistant-task/v1.md) |
+| `presence` | 1 | draft (requires `webxdc_realtime`) | [`spec/profiles/presence/v1.md`](spec/profiles/presence/v1.md) |
+| `bot-avatar` | 1 | draft | [`spec/profiles/bot-avatar/v1.md`](spec/profiles/bot-avatar/v1.md) |
+| `bot-config` | 1 | draft | [`spec/profiles/bot-config/v1.md`](spec/profiles/bot-config/v1.md) |
 
 core envelope, `native.json` rules, trust boundaries, and text sanitization live in [`spec/core.md`](spec/core.md)
 
 ## planned next
 
-- `assistant-task`: bot task card with live steps, progress, and a Stop button
-- `secret`: sealed secret or API key prompt using an ephemeral public key (`handoff_pk`) so secrets never sit in plain text in update history
 - `form`: structured multi-field input card (text, numbers, toggles, pickers) when a single `ask` prompt is not enough
 - `poll` v2 + `signer_pk` / `sig`: signed updates so verified polls and bot cards work safely in group chats
-- `webxdc_realtime` binding: optional live streaming over iroh for token streaming, terminal streams, and live status
 
 ## bot and agent integration
 
