@@ -6,7 +6,7 @@ export const MAX_DOC_CONTENT_CODE_POINTS = 4000;
 const ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
 const BIDI_RE = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 const CTRL_SINGLE_RE = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g;
-const CTRL_MULTI_RE = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u2028\u2029]/g;
+const CTRL_MULTI_RE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029]/g;
 
 function isPlainObject(v) {
   return Boolean(v) && typeof v === "object" && !Array.isArray(v);
