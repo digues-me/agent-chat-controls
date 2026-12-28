@@ -23,6 +23,31 @@
       },
       "additionalProperties": true
     },
+    "routineScheduleSpec": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "minutes"],
+          "properties": {
+            "kind": { "const": "every" },
+            "minutes": { "type": "integer", "minimum": 15, "maximum": 43200 }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": ["kind", "days", "hour", "minute", "tz"],
+          "properties": {
+            "kind": { "const": "daily" },
+            "days": { "enum": ["all", "weekdays"] },
+            "hour": { "type": "integer", "minimum": 0, "maximum": 23 },
+            "minute": { "type": "integer", "minimum": 0, "maximum": 59 },
+            "tz": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
     "routine": {
       "type": "object",
       "required": ["id", "label", "enabled"],
@@ -31,7 +56,39 @@
         "label": { "type": "string", "minLength": 1, "maxLength": 60 },
         "schedule": { "type": ["string", "null"], "minLength": 1, "maxLength": 60 },
         "enabled": { "type": "boolean" },
-        "canRunNow": { "type": ["boolean", "null"] }
+        "canRunNow": { "type": ["boolean", "null"] },
+        "canEdit": { "type": ["boolean", "null"] },
+        "canDelete": { "type": ["boolean", "null"] },
+        "summary": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+        "rev": { "type": ["string", "null"], "minLength": 1, "maxLength": 32 },
+        "spec": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/routineScheduleSpec" }] },
+        "nextRunAt": { "type": ["string", "null"], "minLength": 1, "maxLength": 40 },
+        "lastRunAt": { "type": ["string", "null"], "minLength": 1, "maxLength": 40 },
+        "lastStatus": { "type": ["string", "null"], "enum": ["ok", "no_reply", "error", "skipped_budget", null] },
+        "lastError": { "type": ["string", "null"], "minLength": 1, "maxLength": 160 },
+        "failStreak": { "type": ["integer", "null"], "minimum": 0 },
+        "runs": { "type": ["integer", "null"], "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "routineDetail": {
+      "type": "object",
+      "required": ["id", "rev", "prompt", "editable"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "rev": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "prompt": { "type": "string", "maxLength": 2000 },
+        "editable": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "permission": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "grantedAt": { "type": ["string", "null"], "minLength": 1, "maxLength": 40 }
       },
       "additionalProperties": true
     },
@@ -99,6 +156,14 @@
           "items": { "$ref": "#/$defs/routine" },
           "maxItems": 12
         },
+        "routineDetail": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/routineDetail" }]
+        },
+        "permissions": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/permission" },
+          "maxItems": 20
+        },
         "settings": {
           "type": ["array", "null"],
           "items": { "$ref": "#/$defs/setting" },
@@ -118,10 +183,12 @@
       "properties": {
         "v": { "const": 1 },
         "seq": { "type": "integer", "minimum": 1 },
-        "action": { "enum": ["update_document", "toggle_routine", "run_routine", "set_setting", "close"] },
+        "action": { "enum": ["update_document", "toggle_routine", "run_routine", "open_routine", "update_routine", "delete_routine", "revoke_permission", "set_setting", "close"] },
         "id": { "$ref": "#/$defs/id" },
         "baseRev": { "type": ["string", "null"], "minLength": 1, "maxLength": 32 },
         "content": { "type": ["string", "null"], "maxLength": 4000 },
+        "prompt": { "type": ["string", "null"], "minLength": 1, "maxLength": 2000 },
+        "spec": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/routineScheduleSpec" }] },
         "enabled": { "type": ["boolean", "null"] },
         "value": { "type": ["boolean", "string", "null"] }
       },
