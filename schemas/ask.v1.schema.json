@@ -35,6 +35,10 @@
         },
         "text": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 }
       },
+      "anyOf": [
+        { "required": ["options"], "properties": { "options": { "type": "array" } } },
+        { "required": ["text"], "properties": { "text": { "type": "string" } } }
+      ],
       "additionalProperties": true
     },
     "batchQuestion": {
@@ -70,12 +74,16 @@
         },
         "text": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 }
       },
+      "anyOf": [
+        { "required": ["options"], "properties": { "options": { "type": "array" } } },
+        { "required": ["text"], "properties": { "text": { "type": "string" } } }
+      ],
       "additionalProperties": true
     },
     "singleSnapshot": {
       "type": "object",
       "required": ["v", "seq", "state", "prompt", "options"],
-      "not": { "anyOf": [{ "required": ["action"] }, { "required": ["questions"] }, { "required": ["answers"] }] },
+      "not": { "required": ["action"] },
       "properties": {
         "v": { "const": 1 },
         "seq": { "type": "integer", "minimum": 1 },
@@ -92,6 +100,8 @@
           "maxItems": 8
         },
         "allowFreeText": { "type": ["boolean", "null"] },
+        "questions": { "type": "null" },
+        "answers": { "type": "null" },
         "answer": {
           "oneOf": [
             { "type": "null" },
@@ -99,28 +109,35 @@
           ]
         }
       },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "approval" } }, "required": ["kind"] },
+          "then": { "properties": { "selection": { "enum": ["single", null] } } }
+        },
+        {
+          "if": { "properties": { "state": { "const": "answered" } }, "required": ["state"] },
+          "then": { "required": ["answer"], "properties": { "answer": { "type": "object" } } },
+          "else": { "properties": { "answer": { "type": "null" } } }
+        }
+      ],
       "additionalProperties": true
     },
     "batchSnapshot": {
       "type": "object",
       "required": ["v", "seq", "state", "questions"],
-      "not": {
-        "anyOf": [
-          { "required": ["action"] },
-          { "required": ["prompt"] },
-          { "required": ["details"] },
-          { "required": ["selection"] },
-          { "required": ["options"] },
-          { "required": ["allowFreeText"] },
-          { "required": ["answer"] }
-        ]
-      },
+      "not": { "required": ["action"] },
       "properties": {
         "v": { "const": 1 },
         "seq": { "type": "integer", "minimum": 1 },
         "state": { "enum": ["open", "answered", "cancelled", "expired"] },
         "kind": { "type": ["string", "null"], "enum": ["question", null] },
         "title": { "type": ["string", "null"], "minLength": 1, "maxLength": 80 },
+        "prompt": { "type": "null" },
+        "details": { "type": "null" },
+        "selection": { "type": "null" },
+        "options": { "type": "null" },
+        "allowFreeText": { "type": "null" },
+        "answer": { "type": "null" },
         "questions": {
           "type": "array",
           "items": { "$ref": "#/$defs/batchQuestion" },
@@ -139,6 +156,13 @@
           ]
         }
       },
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "const": "answered" } }, "required": ["state"] },
+          "then": { "required": ["answers"], "properties": { "answers": { "type": "array" } } },
+          "else": { "properties": { "answers": { "type": "null" } } }
+        }
+      ],
       "additionalProperties": true
     },
     "action": {
@@ -163,6 +187,25 @@
           "maxItems": 4
         }
       },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "const": "answer" } }, "required": ["action"] },
+          "then": {
+            "anyOf": [
+              { "required": ["options"], "properties": { "options": { "type": "array" } } },
+              { "required": ["text"], "properties": { "text": { "type": "string" } } },
+              { "required": ["answers"], "properties": { "answers": { "type": "array" } } }
+            ]
+          },
+          "else": {
+            "properties": {
+              "options": { "type": "null" },
+              "text": { "type": "null" },
+              "answers": { "type": "null" }
+            }
+          }
+        }
+      ],
       "additionalProperties": true
     }
   }

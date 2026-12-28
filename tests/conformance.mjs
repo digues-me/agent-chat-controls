@@ -50,53 +50,56 @@ for (const file of fixtureFiles) {
   passed += 1;
 }
 
-// 4. Run presence v1 conformance fixtures.
+// 4. Auto-discover and run all presence v1 conformance fixtures.
 {
-  const f1 = JSON.parse(fs.readFileSync(path.join(root, "fixtures/presence/v1/bot-thinking.json"), "utf8"));
-  assert.deepEqual(parsePresenceEvent(f1.event, f1.opts), f1.expected);
-  console.log(`PASS  presence/v1/bot-thinking.json: ${f1.name}`);
-  passed += 1;
-
-  const f2 = JSON.parse(fs.readFileSync(path.join(root, "fixtures/presence/v1/human-typing.json"), "utf8"));
-  for (const c of f2.cases) {
-    assert.deepEqual(parsePresenceEvent(c.event, c.opts), c.expected);
+  const presenceDir = path.join(root, "fixtures/presence/v1");
+  const presenceFiles = fs.readdirSync(presenceDir).filter((f) => f.endsWith(".json")).sort();
+  assert.ok(presenceFiles.length > 0, "no presence v1 fixtures found");
+  for (const file of presenceFiles) {
+    const f = JSON.parse(fs.readFileSync(path.join(presenceDir, file), "utf8"));
+    if (Array.isArray(f.frames)) {
+      const encoded = f.frames.map((fr) => encodeControlFrame(fr.sid, fr.n, fr.payload));
+      assert.deepEqual(reducePresenceFrames(encoded, f.opts), f.expected, `Fixture failed: ${file}`);
+    } else if (Array.isArray(f.cases)) {
+      for (const c of f.cases) {
+        assert.deepEqual(parsePresenceEvent(c.event, c.opts), c.expected, `Fixture case failed: ${file}`);
+      }
+    } else if (Array.isArray(f.invalidEvents)) {
+      for (const ev of f.invalidEvents) {
+        assert.equal(parsePresenceEvent(ev, f.opts), null, `Expected rejection in ${file}`);
+      }
+    } else if ("event" in f) {
+      assert.deepEqual(parsePresenceEvent(f.event, f.opts), f.expected, `Fixture failed: ${file}`);
+    } else {
+      assert.fail(`Unknown presence fixture shape: ${file}`);
+    }
+    console.log(`PASS  presence/v1/${file}: ${f.name}`);
+    passed += 1;
   }
-  console.log(`PASS  presence/v1/human-typing.json: ${f2.name}`);
-  passed += 1;
-
-  const f3 = JSON.parse(fs.readFileSync(path.join(root, "fixtures/presence/v1/invalid-dropped.json"), "utf8"));
-  for (const ev of f3.invalidEvents) {
-    assert.equal(parsePresenceEvent(ev, f3.opts), null);
-  }
-  console.log(`PASS  presence/v1/invalid-dropped.json: ${f3.name}`);
-  passed += 1;
-
-  const f4 = JSON.parse(fs.readFileSync(path.join(root, "fixtures/presence/v1/binary-frame.json"), "utf8"));
-  const encoded = f4.frames.map((fr) => encodeControlFrame(fr.sid, fr.n, fr.payload));
-  assert.deepEqual(reducePresenceFrames(encoded, f4.opts), f4.expected);
-  console.log(`PASS  presence/v1/binary-frame.json: ${f4.name}`);
-  passed += 1;
 }
 
-// 5. Run bot-avatar v1 conformance fixtures.
+// 5. Auto-discover and run all bot-avatar v1 conformance fixtures.
 {
-  const f1 = JSON.parse(fs.readFileSync(path.join(root, "fixtures/bot-avatar/v1/valid-pack.json"), "utf8"));
-  assert.deepEqual(validateBotAvatarArchive(f1.manifest, f1.entries), f1.expected);
-  console.log(`PASS  bot-avatar/v1/valid-pack.json: ${f1.name}`);
-  passed += 1;
-
-  const f2 = JSON.parse(fs.readFileSync(path.join(root, "fixtures/bot-avatar/v1/invalid-limits.json"), "utf8"));
-  for (const c of f2.invalidCases) {
-    assert.equal(validateBotAvatarArchive(c.manifest, c.entries), null, `Expected rejection: ${c.reason}`);
+  const avatarDir = path.join(root, "fixtures/bot-avatar/v1");
+  const avatarFiles = fs.readdirSync(avatarDir).filter((f) => f.endsWith(".json")).sort();
+  assert.ok(avatarFiles.length > 0, "no bot-avatar v1 fixtures found");
+  for (const file of avatarFiles) {
+    const f = JSON.parse(fs.readFileSync(path.join(avatarDir, file), "utf8"));
+    if (Array.isArray(f.invalidCases)) {
+      for (const c of f.invalidCases) {
+        assert.equal(validateBotAvatarArchive(c.manifest, c.entries), null, `Expected rejection in ${file}: ${c.reason}`);
+      }
+    } else if (Array.isArray(f.candidates)) {
+      const active = selectActiveBotAvatar(f.candidates);
+      assert.equal(active?.rev, f.expectedRev, `Fixture failed: ${file}`);
+    } else if ("manifest" in f && "entries" in f) {
+      assert.deepEqual(validateBotAvatarArchive(f.manifest, f.entries), f.expected, `Fixture failed: ${file}`);
+    } else {
+      assert.fail(`Unknown bot-avatar fixture shape: ${file}`);
+    }
+    console.log(`PASS  bot-avatar/v1/${file}: ${f.name}`);
+    passed += 1;
   }
-  console.log(`PASS  bot-avatar/v1/invalid-limits.json: ${f2.name}`);
-  passed += 1;
-
-  const f3 = JSON.parse(fs.readFileSync(path.join(root, "fixtures/bot-avatar/v1/rev-ordering.json"), "utf8"));
-  const active = selectActiveBotAvatar(f3.candidates);
-  assert.equal(active?.rev, f3.expectedRev);
-  console.log(`PASS  bot-avatar/v1/rev-ordering.json: ${f3.name}`);
-  passed += 1;
 }
 
 console.log(`\nAll ${passed} conformance fixtures passed.`);

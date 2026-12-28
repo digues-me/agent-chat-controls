@@ -4,10 +4,10 @@ all `webxdc-native` types share the same update envelope, `native.json` format, 
 
 ## 1. goals
 
-- ship a working `index.html` in every `.xdc` zip so clients that ignore `native.json` can still open the app
+- ship a working `index.html` in every `.xdc` zip so clients that ignore `native.json` can still open the app. interactive status-update types (`ask`, `poll`, `form`) provide full interactive fallbacks; types that require native capabilities (`secret`, `screen`, `terminal`) or silent assets (`presence`, `bot-avatar`) ship a static status or notice page
 - use normal `.xdc` attachments and `send_webxdc_status_update` / `get_webxdc_status_updates` without changes to the Delta Chat core
 - `native.json` only declares format compatibility. it grants no network, file, contact, or account access
-- each type defines a pure reducer that processes updates in order. native clients and `index.html` must produce the same state
+- each stateful type defines a pure reducer that processes updates in order. native clients and interactive `index.html` fallbacks must produce the same state
 - fall back to the normal WebXDC bubble if the manifest is invalid or the version is newer than the client supports. drop invalid updates whole and keep the last valid state
 
 ## 2. package format (`.xdc`)
@@ -69,7 +69,7 @@ schema v1 leaves room for two later additions without breaking old clients:
 
 all user-visible strings in status updates are plain text. clients must:
 
-1. strip Unicode control characters (`Cc`), keeping `\n` only where the type allows multiline text
+1. strip Unicode control characters (`Cc`) plus line/paragraph separators (`U+2028`, `U+2029`), keeping `\n` only where the type allows multiline text
 2. strip bidi control marks (`U+061C`, `U+200E`, `U+200F`, `U+202A` to `U+202E`, `U+2066` to `U+2069`)
 3. keep zero-width joiners (`U+200D`) and variation selectors needed by emoji and scripts
 4. trim leading and trailing whitespace
@@ -82,9 +82,11 @@ the JSON you pass to `send_webxdc_status_update` must fit in 8,192 UTF-8 bytes a
 
 ## 6. ephemeral realtime transport (`webxdc_realtime`)
 
-interactive types such as `screen` and `terminal` use Delta Chat's `webxdc_realtime` (Iroh) channel for live, ephemeral data that must never be stored in persistent message history. the core strips its own sequence numbers and the sender identity before delivering bytes. it can drop messages under load and does not replay them for clients that join later. types using `webxdc_realtime` share these rules:
+realtime types use Delta Chat's `webxdc_realtime` (Iroh) channel for live, ephemeral data that must never be stored in persistent message history. the core strips its own sequence numbers and the sender identity before delivering bytes. it can drop messages under load and does not replay them for clients that join later
 
-### session binding (`sid`)
+all `webxdc_realtime` types share the 21-byte binary framing below. session-based types (`screen`, `terminal`) also use the `connect`/`hello` session binding and 5 s `ping` heartbeat; broadcast types (`presence`) skip the handshake and heartbeat and define their own TTL rules in their type spec
+
+### session binding (`sid`) (session-based types: `screen`, `terminal`)
 
 - each client connection attempt generates a fresh `sid`: 16 random bytes (32 lowercase hex chars in JSON status updates, 16 raw bytes in realtime frames)
 - `sid` tells overlapping or stale sessions apart, for example when a phone and a desktop both connect. it does not authenticate the user
@@ -103,7 +105,7 @@ every `webxdc_realtime` message has a 21-byte header followed by the body (total
 
 drop unknown types, wrong-direction types, malformed headers, and duplicate or out-of-order `n`
 
-### heartbeat and disconnect
+### heartbeat and disconnect (session-based types: `screen`, `terminal`)
 
 - both sides send `{"t":"ping"}` (`0x01`) every 5 s while connected (over the WebRTC `input` data channel when WebRTC is active, otherwise over `webxdc_realtime`)
 - if no valid frame arrives for 15 s, or on `disconnect`, the bot transitions `active` back to `waiting`, releases any held keys or pointer buttons, and keeps automation paused until `release`, `dismiss`, or `expiresAt` (so switching to a 2FA app does not abort the session)

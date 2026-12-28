@@ -38,5 +38,19 @@
     },
     "by": { "type": ["string", "null"] }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "t": { "const": "create" } }, "required": ["t"] },
+      "then": { "required": ["q", "opts"], "properties": { "q": { "type": "string" }, "opts": { "type": "array" } } }
+    },
+    {
+      "if": { "properties": { "t": { "const": "vote" } }, "required": ["t"] },
+      "then": { "required": ["voter", "ids"], "properties": { "voter": { "type": "string" }, "ids": { "type": "array" } } }
+    },
+    {
+      "if": { "properties": { "t": { "const": "retract" } }, "required": ["t"] },
+      "then": { "required": ["voter"], "properties": { "voter": { "type": "string" } } }
+    }
+  ],
   "additionalProperties": true
 }

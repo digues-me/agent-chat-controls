@@ -15,7 +15,7 @@ export const ALLOWED_AVATAR_STATES = new Set([
   "error",
 ]);
 
-const SAFE_FILENAME_RE = /^[A-Za-z0-9._-]{1,128}$/;
+const SAFE_FILENAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
 function isSafeFilename(name, extensions) {
   if (typeof name !== "string" || !SAFE_FILENAME_RE.test(name)) return false;

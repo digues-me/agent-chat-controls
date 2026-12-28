@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Native inline chat primitives and bot cards over <a href="https://webxdc.org">WebXDC</a></strong><br>
-  Polls, sticker packs, live bot presence and avatars rendered natively in <a href="https://github.com/digues-me/digues-ios">Digues</a>, with automatic <code>index.html</code> fallback in <a href="https://github.com/trufae/parla">Parla</a> and any <a href="https://delta.chat">Delta Chat</a> client
+  Questions, approvals, polls, sticker packs, live bot presence and avatars rendered natively in <a href="https://github.com/digues-me/digues-ios">Digues</a>, with automatic <code>index.html</code> fallback in <a href="https://github.com/trufae/parla">Parla</a> and any <a href="https://delta.chat">Delta Chat</a> client
 </p>
 
 <p align="center">
@@ -31,37 +31,32 @@ WebXDC works well for full custom mini-apps where each app brings its own HTML U
 
 A small `native.json` at the root of the `.xdc` zip declares a versioned `type`. Clients that support that type draw it natively inline using the same WebXDC status updates. Clients that do not, or that reject an invalid file, open `index.html` like any normal WebXDC app
 
-## Types
+## Types and support matrix
 
 Core envelope, `native.json` rules, trust boundaries, text sanitization and `webxdc_realtime` framing live in [`spec/core.md`](spec/core.md)
 
-### Agents and bots (1:1)
+### Implemented today
 
-| Type | Version | Status | Spec |
+| Type | Version | Spec & fixtures | Detection in Digues | Fallback in Parla / Delta Chat | Bridge / minai | Spec |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ask` | 1 | implemented (`v0.1`, schema + 11 fixtures) | `native.json` (native inline) | Interactive `index.html` | Both | [`spec/types/ask/v1.md`](spec/types/ask/v1.md) |
+| `presence` | 1 | implemented (`v0.1`, schema + 4 fixtures, `webxdc_realtime`) | `native.json` (receive-only, native header) | Limited `index.html` (human states only) | Both | [`spec/types/presence/v1.md`](spec/types/presence/v1.md) |
+| `bot-avatar` | 1 | implemented (`v0.1`, schema + 3 fixtures) | `native.json` (native animated header) | Static poster (`selfavatar` synced) | Both | [`spec/types/bot-avatar/v1.md`](spec/types/bot-avatar/v1.md) |
+| `poll` | 1 | shipped (schema) | Legacy `source_code_url` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/poll/v1.md`](spec/types/poll/v1.md) |
+| `sticker-pack` | 1 | shipped (schema) | Legacy `*.stickers.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/sticker-pack/v1.md`](spec/types/sticker-pack/v1.md) |
+| `sticker-catalog` | 1 | shipped (schema) | Legacy `*.catalog.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/sticker-catalog/v1.md`](spec/types/sticker-catalog/v1.md) |
+
+### Design proposals (spec drafts, not yet implemented)
+
+| Type | Version | Transport / notes | Spec |
 | --- | --- | --- | --- |
-| `ask` | 1 | draft (`v0.1`) | [`spec/types/ask/v1.md`](spec/types/ask/v1.md) |
-| `assistant-task` | 1 | draft | [`spec/types/assistant-task/v1.md`](spec/types/assistant-task/v1.md) |
-| `form` | 1 | draft | [`spec/types/form/v1.md`](spec/types/form/v1.md) |
-| `secret` | 1 | draft | [`spec/types/secret/v1.md`](spec/types/secret/v1.md) |
-| `screen` | 1 | draft (requires `webxdc_realtime`) | [`spec/types/screen/v1.md`](spec/types/screen/v1.md) |
-| `terminal` | 1 | draft (requires `webxdc_realtime`) | [`spec/types/terminal/v1.md`](spec/types/terminal/v1.md) |
-| `bot-config` | 1 | draft | [`spec/types/bot-config/v1.md`](spec/types/bot-config/v1.md) |
-| `bot-avatar` | 1 | draft (`v0.1`, fixtures) | [`spec/types/bot-avatar/v1.md`](spec/types/bot-avatar/v1.md) |
-
-### Chat and messaging
-
-| Type | Version | Status | Spec |
-| --- | --- | --- | --- |
-| `poll` | 1 | shipped | [`spec/types/poll/v1.md`](spec/types/poll/v1.md) |
-| `presence` | 1 | draft (`v0.1`, fixtures, requires `webxdc_realtime`) | [`spec/types/presence/v1.md`](spec/types/presence/v1.md) |
-| `html` | 1 | draft | [`spec/types/html/v1.md`](spec/types/html/v1.md) |
-
-### Other
-
-| Type | Version | Status | Spec |
-| --- | --- | --- | --- |
-| `sticker-pack` | 1 | shipped | [`spec/types/sticker-pack/v1.md`](spec/types/sticker-pack/v1.md) |
-| `sticker-catalog` | 1 | shipped | [`spec/types/sticker-catalog/v1.md`](spec/types/sticker-catalog/v1.md) |
+| `assistant-task` | 1 | status updates + optional `webxdc_realtime` ticks | [`spec/types/assistant-task/v1.md`](spec/types/assistant-task/v1.md) |
+| `form` | 1 | status updates | [`spec/types/form/v1.md`](spec/types/form/v1.md) |
+| `secret` | 1 | sealed X25519 handoff (native-only entry) | [`spec/types/secret/v1.md`](spec/types/secret/v1.md) |
+| `screen` | 1 | `webxdc_realtime` + WebRTC (native-only viewer) | [`spec/types/screen/v1.md`](spec/types/screen/v1.md) |
+| `terminal` | 1 | `webxdc_realtime` PTY stream (native-only viewer) | [`spec/types/terminal/v1.md`](spec/types/terminal/v1.md) |
+| `bot-config` | 1 | status updates | [`spec/types/bot-config/v1.md`](spec/types/bot-config/v1.md) |
+| `html` | 1 | static sandboxed `card.html` snapshot | [`spec/types/html/v1.md`](spec/types/html/v1.md) |
 
 ## Planned next
 

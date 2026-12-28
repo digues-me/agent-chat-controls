@@ -137,7 +137,12 @@ def _build_validated_snapshot(
 
 
 def _validate_action(payload: Any, snapshot: dict[str, Any]) -> dict[str, Any] | None:
-    if not isinstance(payload, dict) or snapshot.get("state") != "open" or payload.get("v") != 1:
+    if (
+        not isinstance(payload, dict)
+        or snapshot.get("state") != "open"
+        or type(payload.get("v")) is not int
+        or payload.get("v") != 1
+    ):
         return None
     action = payload.get("action")
     if action == "dismiss":

@@ -1,6 +1,6 @@
-# implementer guide (`ask` v1)
+# implementer guide (`ask`, `presence`, `bot-avatar` v1)
 
-send inline `ask` v1 cards directly from a custom Delta Chat or Chatmail bot or channel plugin over JSON-RPC. if you just want to connect an existing agent (Claude Code, Codex, Hermes, OpenClaw) to your device, use [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge) instead
+send inline `ask` v1 cards, ephemeral `presence` v1 activity, and animated `bot-avatar` v1 packs directly from a custom Delta Chat or Chatmail bot or channel plugin over JSON-RPC. if you just want to connect an existing agent (Claude Code, Codex, Hermes, OpenClaw) to your device, use [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge) instead
 
 clients that support `webxdc-native` (like [Digues](https://github.com/digues-me/digues-ios)) draw the card in the message bubble. every other Delta Chat client (including [Parla](https://github.com/trufae/parla) and Delta Chat) falls back to the bundled `index.html`
 
@@ -15,7 +15,7 @@ Delta Chat does not attach a core-verified sender to WebXDC status updates retur
 
 ## pack `ask-v1.ask.xdc` once
 
-pack the supplied HTML and JS once and reuse the same ~5 KB `.ask.xdc` file for every prompt
+pack the supplied HTML and JS once and reuse the same ~7 KB `.ask.xdc` file for every prompt
 
 ```sh
 ./scripts/pack-ask-v1.sh
@@ -142,7 +142,19 @@ on `dismiss`, cancellation, or timeout, send `seq: 2` with `state: "cancelled"` 
 
 - never silently shorten what the user is approving. if a command or diff is over 500 code points, send the full text or file as a normal message first and put a clearly marked excerpt in `details`
 - persist `(accountId, msgId, snapshot, lastSerial, toolCallId)` across restarts. on startup, poll every open card and either deliver its answer or close it as `expired`
-- JSON Schema alone does not enforce all cross-field rules: check 1..8 options with unique `id` (`^[A-Za-z0-9_-]{1,32}$`), `title` <= 80, `prompt`/`details` <= 500, `label` <= 60, `description` <= 120, `approval` only with `selection: "single"`, non-empty `summary` on every snapshot, `notify` only on `seq: 1`, and serialized update <= 8,192 UTF-8 bytes (always use `ensure_ascii=False` in Python)
+- JSON Schema alone does not enforce all cross-field and byte-size rules: check unique option `id`s, `approval` only with `selection: "single"`, non-empty `summary` on every snapshot, `notify` only on `seq: 1`, and serialized update <= 8,192 UTF-8 bytes (always use `ensure_ascii=False` in Python)
+
+## live `presence` v1 over `webxdc_realtime`
+
+1. pack the ~3 KB silent anchor once with `./scripts/pack-presence-v1.sh` (writes `dist/presence-v1.presence.xdc`)
+2. send the `.presence.xdc` attachment once per 1:1 chat and persist its `msgId` per `(accountId, chatId)`. never reuse a large `.avatar.xdc` as the realtime anchor
+3. warm-join persisted anchors on startup (`send_webxdc_realtime_advertisement`), and broadcast `0x01` 21-byte binary control frames (`type | sid | n | utf8-json`) with `send_webxdc_realtime_data`
+4. send a short same-`n` retransmit burst (+0.5 s, +1.5 s, +3 s) after state transitions or incoming `WebxdcRealtimeAdvertisementReceived` events, refresh periodic keep-alives at most once every 3 s, and send `kind: "idle"` as soon as a turn finishes or a message goes out
+
+## animated `bot-avatar` v1 packs
+
+1. package `manifest.toml`, `index.html`, `native.json` (`type: "bot-avatar", version: 1`), `avatar.json` (`v: 1`, strictly increasing `rev`), a static `.png`/`.webp` `poster` (`<= 512 KB`, `<= 512x512` px), and 1..8 flat root state files (`.tgs`/`.json` Lottie, `.webp` up to 32 frames, or static `.png`, each `<= 256 KB`), keeping total uncompressed and compressed sizes `<= 1 MB`
+2. send the `.avatar.xdc` attachment in the 1:1 chat with `viewtype: "Webxdc"` and update the bot's Delta Chat `selfavatar` from `poster` (best-effort) so chat lists, profile screens, and fallback clients match
 
 ## helpers
 
