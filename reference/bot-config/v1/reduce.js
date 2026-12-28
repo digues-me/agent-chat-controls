@@ -1,6 +1,8 @@
 export const MAX_DOCUMENTS = 8;
 export const MAX_ROUTINES = 12;
 export const MAX_SETTINGS = 12;
+export const MAX_COMMANDS = 20;
+export const MAX_COMMAND_OPTIONS = 16;
 export const MAX_DOC_CONTENT_CODE_POINTS = 4000;
 
 const ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -120,6 +122,44 @@ export function parseBotConfigSnapshot(raw) {
     }
   }
 
+  const commands = [];
+  if (!isAbsent(raw.commands)) {
+    if (!Array.isArray(raw.commands) || raw.commands.length > MAX_COMMANDS) return null;
+    const seen = new Set();
+    for (const c of raw.commands) {
+      if (!isPlainObject(c)) return null;
+      if (typeof c.name !== "string" || !ID_RE.test(c.name)) return null;
+      const lowerName = c.name.toLowerCase();
+      if (seen.has(lowerName)) return null;
+      seen.add(lowerName);
+
+      const item = { name: c.name };
+      if (!isAbsent(c.description)) {
+        const desc = sanitizeText(c.description, { min: 0, max: 100 });
+        if (desc === null) return null;
+        if (desc.length > 0) item.description = desc;
+      }
+      if (!isAbsent(c.args)) {
+        const args = sanitizeText(c.args, { min: 1, max: 60 });
+        if (args === null) return null;
+        item.args = args;
+      }
+      if (!isAbsent(c.options)) {
+        if (!Array.isArray(c.options) || c.options.length > MAX_COMMAND_OPTIONS) return null;
+        const opts = [];
+        const optSet = new Set();
+        for (const o of c.options) {
+          const clean = sanitizeText(o, { min: 1, max: 40 });
+          if (clean === null || optSet.has(clean.toLowerCase())) return null;
+          optSet.add(clean.toLowerCase());
+          opts.push(clean);
+        }
+        if (opts.length > 0) item.options = opts;
+      }
+      commands.push(item);
+    }
+  }
+
   const snap = {
     v: 1,
     seq: raw.seq,
@@ -129,6 +169,7 @@ export function parseBotConfigSnapshot(raw) {
     routines,
     settings,
   };
+  if (commands.length > 0) snap.commands = commands;
   if (notice !== null) snap.notice = notice;
   return snap;
 }

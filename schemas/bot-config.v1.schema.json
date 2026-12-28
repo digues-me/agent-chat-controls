@@ -63,6 +63,22 @@
       ],
       "additionalProperties": true
     },
+    "command": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/id" },
+        "description": { "type": ["string", "null"], "maxLength": 100 },
+        "args": { "type": ["string", "null"], "minLength": 1, "maxLength": 60 },
+        "options": {
+          "type": ["array", "null"],
+          "items": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "uniqueItems": true,
+          "maxItems": 16
+        }
+      },
+      "additionalProperties": true
+    },
     "snapshot": {
       "type": "object",
       "required": ["v", "seq", "state", "title"],
@@ -87,6 +103,11 @@
           "type": ["array", "null"],
           "items": { "$ref": "#/$defs/setting" },
           "maxItems": 12
+        },
+        "commands": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/command" },
+          "maxItems": 20
         }
       },
       "additionalProperties": true

@@ -178,6 +178,32 @@
           app.appendChild(card);
         }
       }
+
+      if (Array.isArray(snapshot.commands) && snapshot.commands.length > 0) {
+        const h = document.createElement("h2");
+        h.textContent = "Commands";
+        app.appendChild(h);
+        for (const c of snapshot.commands) {
+          const card = document.createElement("div");
+          card.className = "card";
+          const title = document.createElement("strong");
+          title.textContent = c.args ? `/${c.name} ${c.args}` : `/${c.name}`;
+          card.appendChild(title);
+          if (c.description) {
+            const desc = document.createElement("div");
+            desc.className = "muted";
+            desc.textContent = c.description;
+            card.appendChild(desc);
+          }
+          if (Array.isArray(c.options) && c.options.length > 0) {
+            const opts = document.createElement("div");
+            opts.className = "muted";
+            opts.textContent = `Options: ${c.options.join(", ")}`;
+            card.appendChild(opts);
+          }
+          app.appendChild(card);
+        }
+      }
     }
 
     if (window.webxdc?.setUpdateListener) {
