@@ -1,0 +1,48 @@
+{
+  "name": "human typing ignores label and rejects bot-only kinds",
+  "cases": [
+    {
+      "opts": { "isBot": false, "isGroup": false },
+      "event": {
+        "v": 1,
+        "t": "presence",
+        "kind": "typing",
+        "label": "Should be ignored",
+        "ttlMs": 4000
+      },
+      "expected": {
+        "v": 1,
+        "t": "presence",
+        "kind": "typing",
+        "ttlMs": 4000
+      }
+    },
+    {
+      "opts": { "isBot": false, "isGroup": false },
+      "event": {
+        "v": 1,
+        "t": "presence",
+        "kind": "thinking",
+        "ttlMs": 4000
+      },
+      "expected": null
+    },
+    {
+      "opts": { "isBot": false, "isGroup": true },
+      "event": {
+        "v": 1,
+        "t": "presence",
+        "actor": "Marc",
+        "kind": "recording_voice",
+        "ttlMs": 5000
+      },
+      "expected": {
+        "v": 1,
+        "t": "presence",
+        "actor": "Marc",
+        "kind": "recording_voice",
+        "ttlMs": 5000
+      }
+    }
+  ]
+}

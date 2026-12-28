@@ -1,0 +1,39 @@
+{
+  "name": "valid bot-avatar pack within all size limits",
+  "manifest": {
+    "v": 1,
+    "rev": 1,
+    "poster": "idle.png",
+    "states": {
+      "idle": { "file": "idle.tgs", "loop": true },
+      "thinking": { "file": "thinking.tgs", "loop": true },
+      "working": { "file": "working.json", "loop": true },
+      "done": { "file": "done.tgs", "loop": false },
+      "error": { "file": "error.tgs", "loop": false }
+    }
+  },
+  "entries": {
+    "manifest.toml": 120,
+    "native.json": 64,
+    "index.html": 1200,
+    "avatar.json": 420,
+    "idle.png": 48000,
+    "idle.tgs": 14000,
+    "thinking.tgs": 16000,
+    "working.json": 22000,
+    "done.tgs": 12000,
+    "error.tgs": 11000
+  },
+  "expected": {
+    "v": 1,
+    "rev": 1,
+    "poster": "idle.png",
+    "states": {
+      "idle": { "file": "idle.tgs", "loop": true },
+      "thinking": { "file": "thinking.tgs", "loop": true },
+      "working": { "file": "working.json", "loop": true },
+      "done": { "file": "done.tgs", "loop": false },
+      "error": { "file": "error.tgs", "loop": false }
+    }
+  }
+}

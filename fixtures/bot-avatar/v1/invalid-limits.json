@@ -1,0 +1,35 @@
+{
+  "name": "invalid bot-avatar manifests and archive limits are rejected",
+  "invalidCases": [
+    {
+      "reason": "rev must be >= 1",
+      "manifest": { "v": 1, "rev": 0, "poster": "idle.png", "states": { "idle": { "file": "idle.tgs", "loop": true } } },
+      "entries": { "idle.png": 1000, "idle.tgs": 1000 }
+    },
+    {
+      "reason": "path traversal in poster",
+      "manifest": { "v": 1, "rev": 1, "poster": "../idle.png", "states": { "idle": { "file": "idle.tgs", "loop": true } } },
+      "entries": { "../idle.png": 1000, "idle.tgs": 1000 }
+    },
+    {
+      "reason": "unsupported state file extension",
+      "manifest": { "v": 1, "rev": 1, "poster": "idle.png", "states": { "idle": { "file": "idle.gif", "loop": true } } },
+      "entries": { "idle.png": 1000, "idle.gif": 1000 }
+    },
+    {
+      "reason": "lottie exceeds 256 KB",
+      "manifest": { "v": 1, "rev": 1, "poster": "idle.png", "states": { "idle": { "file": "idle.json", "loop": true } } },
+      "entries": { "idle.png": 1000, "idle.json": 300000 }
+    },
+    {
+      "reason": "poster exceeds 512 KB",
+      "manifest": { "v": 1, "rev": 1, "poster": "idle.png", "states": { "idle": { "file": "idle.tgs", "loop": true } } },
+      "entries": { "idle.png": 600000, "idle.tgs": 1000 }
+    },
+    {
+      "reason": "total uncompressed archive exceeds 1 MB",
+      "manifest": { "v": 1, "rev": 1, "poster": "idle.png", "states": { "idle": { "file": "idle.tgs", "loop": true } } },
+      "entries": { "idle.png": 500000, "idle.tgs": 200000, "extra.bin": 400000 }
+    }
+  ]
+}

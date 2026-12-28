@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Native inline chat primitives and bot cards over <a href="https://webxdc.org">WebXDC</a></strong><br>
-  Polls, sticker packs, agent questions and approvals rendered natively in <a href="https://github.com/digues-me/digues-ios">Digues</a>, with automatic <code>index.html</code> fallback in <a href="https://github.com/trufae/parla">Parla</a> and any <a href="https://delta.chat">Delta Chat</a> client
+  Polls, sticker packs, live bot presence and avatars rendered natively in <a href="https://github.com/digues-me/digues-ios">Digues</a>, with automatic <code>index.html</code> fallback in <a href="https://github.com/trufae/parla">Parla</a> and any <a href="https://delta.chat">Delta Chat</a> client
 </p>
 
 <p align="center">
@@ -46,14 +46,14 @@ Core envelope, `native.json` rules, trust boundaries, text sanitization and `web
 | `screen` | 1 | draft (requires `webxdc_realtime`) | [`spec/types/screen/v1.md`](spec/types/screen/v1.md) |
 | `terminal` | 1 | draft (requires `webxdc_realtime`) | [`spec/types/terminal/v1.md`](spec/types/terminal/v1.md) |
 | `bot-config` | 1 | draft | [`spec/types/bot-config/v1.md`](spec/types/bot-config/v1.md) |
-| `bot-avatar` | 1 | draft | [`spec/types/bot-avatar/v1.md`](spec/types/bot-avatar/v1.md) |
+| `bot-avatar` | 1 | draft (`v0.1`, fixtures) | [`spec/types/bot-avatar/v1.md`](spec/types/bot-avatar/v1.md) |
 
 ### Chat and messaging
 
 | Type | Version | Status | Spec |
 | --- | --- | --- | --- |
 | `poll` | 1 | shipped | [`spec/types/poll/v1.md`](spec/types/poll/v1.md) |
-| `presence` | 1 | draft (requires `webxdc_realtime`) | [`spec/types/presence/v1.md`](spec/types/presence/v1.md) |
+| `presence` | 1 | draft (`v0.1`, fixtures, requires `webxdc_realtime`) | [`spec/types/presence/v1.md`](spec/types/presence/v1.md) |
 | `html` | 1 | draft | [`spec/types/html/v1.md`](spec/types/html/v1.md) |
 
 ### Other
@@ -73,6 +73,7 @@ If you are building a custom Delta Chat bot, channel plugin or client directly a
 
 - Implementer guide: [`docs/bot-guide.md`](docs/bot-guide.md)
 - Pack the static `.ask.xdc` fallback: `./scripts/pack-ask-v1.sh`
+- Pack the silent `.presence.xdc` realtime anchor: `./scripts/pack-presence-v1.sh`
 - Minimal helpers: [`examples/ask-v1-python/ask_bot.py`](examples/ask-v1-python/ask_bot.py) and [`examples/ask-v1-typescript/ask-bot.ts`](examples/ask-v1-typescript/ask-bot.ts)
 
 ## Repo layout
@@ -83,7 +84,7 @@ If you are building a custom Delta Chat bot, channel plugin or client directly a
 - `reference/`: zero-dependency HTML/JS fallbacks
 - `docs/`: protocol implementation guides
 - `examples/`: minimal Python and TypeScript bot helpers
-- `scripts/`: packaging helpers (`pack-ask-v1.sh`)
+- `scripts/`: packaging helpers (`pack-ask-v1.sh`, `pack-presence-v1.sh`)
 - `tests/`: conformance test runner (`node tests/conformance.mjs`)
 
 ## Credits
