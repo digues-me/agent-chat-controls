@@ -42,6 +42,7 @@ Core envelope, `native.json` rules, trust boundaries, text sanitization and `web
 | `ask` | 1 | implemented (`v0.1`, schema + 11 fixtures) | `native.json` (native inline) | Interactive `index.html` | Both | [`spec/types/ask/v1.md`](spec/types/ask/v1.md) |
 | `presence` | 1 | implemented (`v0.1`, schema + 4 fixtures, `webxdc_realtime`) | `native.json` (receive-only, native header) | Limited `index.html` (human states only) | Both | [`spec/types/presence/v1.md`](spec/types/presence/v1.md) |
 | `bot-avatar` | 1 | implemented (`v0.1`, schema + 3 fixtures) | `native.json` (native animated header) | Static poster (`selfavatar` synced) | Both | [`spec/types/bot-avatar/v1.md`](spec/types/bot-avatar/v1.md) |
+| `bot-config` | 1 | implemented (`v0.1`, schema + 3 fixtures) | `native.json` (native card + settings sheet) | Interactive `index.html` | minai | [`spec/types/bot-config/v1.md`](spec/types/bot-config/v1.md) |
 | `poll` | 1 | shipped (schema) | Legacy `source_code_url` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/poll/v1.md`](spec/types/poll/v1.md) |
 | `sticker-pack` | 1 | shipped (schema) | Legacy `*.stickers.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/sticker-pack/v1.md`](spec/types/sticker-pack/v1.md) |
 | `sticker-catalog` | 1 | shipped (schema) | Legacy `*.catalog.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/sticker-catalog/v1.md`](spec/types/sticker-catalog/v1.md) |
@@ -55,7 +56,6 @@ Core envelope, `native.json` rules, trust boundaries, text sanitization and `web
 | `secret` | 1 | sealed X25519 handoff (native-only entry) | [`spec/types/secret/v1.md`](spec/types/secret/v1.md) |
 | `screen` | 1 | `webxdc_realtime` + WebRTC (native-only viewer) | [`spec/types/screen/v1.md`](spec/types/screen/v1.md) |
 | `terminal` | 1 | `webxdc_realtime` PTY stream (native-only viewer) | [`spec/types/terminal/v1.md`](spec/types/terminal/v1.md) |
-| `bot-config` | 1 | status updates | [`spec/types/bot-config/v1.md`](spec/types/bot-config/v1.md) |
 | `html` | 1 | static sandboxed `card.html` snapshot | [`spec/types/html/v1.md`](spec/types/html/v1.md) |
 
 ## Planned next

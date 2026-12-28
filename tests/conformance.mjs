@@ -12,6 +12,7 @@ import {
   selectActiveBotAvatar,
   validateBotAvatarArchive,
 } from "../reference/bot-avatar/v1/parse.js";
+import { reduceBotConfigUpdates } from "../reference/bot-config/v1/reduce.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -20,6 +21,7 @@ for (const expected of [
   { dir: "reference/ask/v1", type: "ask", version: 1 },
   { dir: "reference/presence/v1", type: "presence", version: 1 },
   { dir: "reference/bot-avatar/v1", type: "bot-avatar", version: 1 },
+  { dir: "reference/bot-config/v1", type: "bot-config", version: 1 },
 ]) {
   const manifestPath = path.join(root, expected.dir, "native.json");
   const manifestRaw = fs.readFileSync(manifestPath);
@@ -98,6 +100,20 @@ for (const file of fixtureFiles) {
       assert.fail(`Unknown bot-avatar fixture shape: ${file}`);
     }
     console.log(`PASS  bot-avatar/v1/${file}: ${f.name}`);
+    passed += 1;
+  }
+}
+
+// 6. Auto-discover and run all bot-config v1 conformance fixtures.
+{
+  const configDir = path.join(root, "fixtures/bot-config/v1");
+  const configFiles = fs.readdirSync(configDir).filter((f) => f.endsWith(".json")).sort();
+  assert.ok(configFiles.length > 0, "no bot-config v1 fixtures found");
+  for (const file of configFiles) {
+    const f = JSON.parse(fs.readFileSync(path.join(configDir, file), "utf8"));
+    const actual = reduceBotConfigUpdates(f.updates);
+    assert.deepEqual(actual, f.expected, `Fixture failed: ${file} (${f.name})`);
+    console.log(`PASS  bot-config/v1/${file}: ${f.name}`);
     passed += 1;
   }
 }

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/digues-me/webxdc-native/schemas/bot-config.v1.schema.json",
+  "title": "webxdc-native bot-config v1 payload",
+  "oneOf": [
+    { "$ref": "#/$defs/snapshot" },
+    { "$ref": "#/$defs/action" }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+    },
+    "document": {
+      "type": "object",
+      "required": ["id", "name", "rev", "content"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "rev": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "editable": { "type": ["boolean", "null"] },
+        "content": { "type": "string", "maxLength": 4000 }
+      },
+      "additionalProperties": true
+    },
+    "routine": {
+      "type": "object",
+      "required": ["id", "label", "enabled"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "schedule": { "type": ["string", "null"], "minLength": 1, "maxLength": 60 },
+        "enabled": { "type": "boolean" },
+        "canRunNow": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "setting": {
+      "type": "object",
+      "required": ["id", "label", "kind", "value"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "kind": { "enum": ["toggle", "select"] },
+        "value": { "type": ["boolean", "string"] },
+        "options": {
+          "type": ["array", "null"],
+          "items": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "uniqueItems": true,
+          "minItems": 2,
+          "maxItems": 8
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "toggle" } }, "required": ["kind"] },
+          "then": { "properties": { "value": { "type": "boolean" }, "options": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "select" } }, "required": ["kind"] },
+          "then": { "required": ["options"], "properties": { "value": { "type": "string" }, "options": { "type": "array" } } }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["v", "seq", "state", "title"],
+      "not": { "required": ["action"] },
+      "properties": {
+        "v": { "const": 1 },
+        "seq": { "type": "integer", "minimum": 1 },
+        "state": { "enum": ["open", "closed"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "notice": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+        "documents": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/document" },
+          "maxItems": 8
+        },
+        "routines": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/routine" },
+          "maxItems": 12
+        },
+        "settings": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/setting" },
+          "maxItems": 12
+        }
+      },
+      "additionalProperties": true
+    },
+    "action": {
+      "type": "object",
+      "required": ["v", "seq", "action"],
+      "properties": {
+        "v": { "const": 1 },
+        "seq": { "type": "integer", "minimum": 1 },
+        "action": { "enum": ["update_document", "toggle_routine", "run_routine", "set_setting", "close"] },
+        "id": { "$ref": "#/$defs/id" },
+        "baseRev": { "type": ["string", "null"], "minLength": 1, "maxLength": 32 },
+        "content": { "type": ["string", "null"], "maxLength": 4000 },
+        "enabled": { "type": ["boolean", "null"] },
+        "value": { "type": ["boolean", "string", "null"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "const": "update_document" } }, "required": ["action"] },
+          "then": { "required": ["id", "baseRev", "content"], "properties": { "baseRev": { "type": "string" }, "content": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "action": { "const": "toggle_routine" } }, "required": ["action"] },
+          "then": { "required": ["id", "enabled"], "properties": { "enabled": { "type": "boolean" } } }
+        },
+        {
+          "if": { "properties": { "action": { "const": "run_routine" } }, "required": ["action"] },
+          "then": { "required": ["id"] }
+        },
+        {
+          "if": { "properties": { "action": { "const": "set_setting" } }, "required": ["action"] },
+          "then": { "required": ["id", "value"], "properties": { "value": { "type": ["boolean", "string"] } } }
+        }
+      ],
+      "additionalProperties": true
+    }
+  }
+}
