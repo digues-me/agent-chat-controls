@@ -163,14 +163,49 @@ def matte_frames_macos(in_dir: Path, out_dir: Path, size: int, tmp_root: Path) -
     run_checked(["swift", str(swift_file), str(in_dir), str(out_dir), str(size)])
 
 
+def decontaminate_frames(raw_dir: Path, mat_dir: Path) -> None:
+    """Remove light studio background halo from semi-transparent edge pixels for crisp Dark Mode edges."""
+    raw_files = sorted(raw_dir.glob("*.png"))
+    mat_files = sorted(mat_dir.glob("*.png"))
+    if not raw_files or not mat_files:
+        return
+    # Estimate studio background RGB from corners of frame 1
+    raw0 = np.asarray(Image.open(raw_files[0]).convert("RGB"), dtype=np.float32) / 255.0
+    bg = np.median(
+        np.concatenate([raw0[:16, :16].reshape(-1, 3), raw0[:16, -16:].reshape(-1, 3)], axis=0),
+        axis=0,
+    )
+    for mf in mat_files:
+        arr = np.asarray(Image.open(mf).convert("RGBA"), dtype=np.float32) / 255.0
+        rgb = arr[..., :3]
+        a = arr[..., 3]
+        a_clean = np.clip((a - 0.20) / (0.94 - 0.20), 0.0, 1.0)
+        a_clean = a_clean * a_clean * (3.0 - 2.0 * a_clean)
+        denom = np.maximum(a[..., None], 0.25)
+        unmixed = np.clip((rgb - (1.0 - a[..., None]) * bg[None, None, :]) / denom, 0.0, 1.0)
+        weight = np.clip((0.98 - a) / 0.55, 0.0, 1.0)[..., None]
+        fg = rgb * (1.0 - weight) + unmixed * weight
+        fg[a_clean < 0.004] = 0.0
+        out = np.concatenate([fg, a_clean[..., None]], axis=-1)
+        Image.fromarray((np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGBA").save(mf)
+
+
 def encode_mov_alpha(frames_dir: Path, out_path: Path, fps: int, bitrate_k: int) -> None:
+    # VideoToolbox HEVC+Alpha expects premultiplied BGRA so lossy chroma/luma ringing never creates bright edge speckles.
+    premult_dir = frames_dir.parent / f"{frames_dir.name}_premult"
+    premult_dir.mkdir(exist_ok=True)
+    for mf in sorted(frames_dir.glob("*.png")):
+        arr = np.asarray(Image.open(mf).convert("RGBA"), dtype=np.float32) / 255.0
+        a = arr[..., 3:4]
+        out = np.concatenate([arr[..., :3] * a, a], axis=-1)
+        Image.fromarray((np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGBA").save(premult_dir / mf.name)
     run_checked([
         "ffmpeg", "-y", "-v", "error",
         "-framerate", str(fps),
-        "-i", str(frames_dir / "f_%04d.png"),
+        "-i", str(premult_dir / "f_%04d.png"),
         "-an",  # strictly no audio track
         "-c:v", "hevc_videotoolbox",
-        "-alpha_quality", "0.75",
+        "-alpha_quality", "1.0",
         "-b:v", f"{bitrate_k}k",
         "-tag:v", "hvc1",
         "-pix_fmt", "bgra",
@@ -351,6 +386,7 @@ def main() -> int:
                     str(raw_dir / "f_%04d.png"),
                 ])
                 matte_frames_macos(raw_dir, mat_dir, args.size, tmp)
+                decontaminate_frames(raw_dir, mat_dir)
                 frames = sorted(mat_dir.glob("*.png"))
                 if st_name == "idle" or not poster_path.exists():
                     shutil.copyfile(frames[0], poster_path)
