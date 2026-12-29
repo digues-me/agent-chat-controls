@@ -13,6 +13,10 @@ import {
   validateBotAvatarArchive,
 } from "../reference/bot-avatar/v1/parse.js";
 import { reduceBotConfigUpdates } from "../reference/bot-config/v1/reduce.js";
+import {
+  applyAssistantTaskTick,
+  reduceAssistantTaskUpdates,
+} from "../reference/assistant-task/v1/reduce.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -22,6 +26,7 @@ for (const expected of [
   { dir: "reference/presence/v1", type: "presence", version: 1 },
   { dir: "reference/bot-avatar/v1", type: "bot-avatar", version: 1 },
   { dir: "reference/bot-config/v1", type: "bot-config", version: 1 },
+  { dir: "reference/assistant-task/v1", type: "assistant-task", version: 1 },
 ]) {
   const manifestPath = path.join(root, expected.dir, "native.json");
   const manifestRaw = fs.readFileSync(manifestPath);
@@ -114,6 +119,25 @@ for (const file of fixtureFiles) {
     const actual = reduceBotConfigUpdates(f.updates);
     assert.deepEqual(actual, f.expected, `Fixture failed: ${file} (${f.name})`);
     console.log(`PASS  bot-config/v1/${file}: ${f.name}`);
+    passed += 1;
+  }
+}
+
+// 7. Auto-discover and run all assistant-task v1 conformance fixtures.
+{
+  const taskDir = path.join(root, "fixtures/assistant-task/v1");
+  const taskFiles = fs.readdirSync(taskDir).filter((f) => f.endsWith(".json")).sort();
+  assert.ok(taskFiles.length > 0, "no assistant-task v1 fixtures found");
+  for (const file of taskFiles) {
+    const f = JSON.parse(fs.readFileSync(path.join(taskDir, file), "utf8"));
+    let actual = reduceAssistantTaskUpdates(f.updates);
+    if (Array.isArray(f.ticks)) {
+      for (const tick of f.ticks) {
+        actual = applyAssistantTaskTick(actual, tick);
+      }
+    }
+    assert.deepEqual(actual, f.expected, `Fixture failed: ${file} (${f.name})`);
+    console.log(`PASS  assistant-task/v1/${file}: ${f.name}`);
     passed += 1;
   }
 }
