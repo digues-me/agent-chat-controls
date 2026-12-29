@@ -89,8 +89,16 @@ export function parsePresenceEvent(raw, opts = {}) {
   const isGroup = Boolean(opts.isGroup);
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   if (raw.v !== 1 || raw.t !== "presence") return null;
-  if (typeof raw.kind !== "string" || !ALL_KINDS.has(raw.kind)) return null;
-  if (!isBot && BOT_ONLY_KINDS.has(raw.kind)) return null;
+  if (typeof raw.kind !== "string") return null;
+  let resolvedKind = null;
+  if (ALL_KINDS.has(raw.kind)) {
+    resolvedKind = raw.kind;
+  } else if (typeof raw.fallback === "string" && ALL_KINDS.has(raw.fallback)) {
+    resolvedKind = raw.fallback;
+  } else {
+    return null;
+  }
+  if (!isBot && BOT_ONLY_KINDS.has(resolvedKind)) return null;
 
   let ttlMs = 6000;
   if (raw.ttlMs !== undefined && raw.ttlMs !== null) {
@@ -114,7 +122,7 @@ export function parsePresenceEvent(raw, opts = {}) {
     actor = cleanActor;
   }
 
-  const result = { v: 1, t: "presence", kind: raw.kind, ttlMs };
+  const result = { v: 1, t: "presence", kind: resolvedKind, ttlMs };
   if (actor !== null) result.actor = actor;
   if (label !== null) result.label = label;
   return result;

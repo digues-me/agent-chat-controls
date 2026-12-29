@@ -4,15 +4,8 @@
   "title": "webxdc-native presence v1 event",
   "type": "object",
   "required": ["v", "t", "kind"],
-  "properties": {
-    "v": { "const": 1 },
-    "t": { "const": "presence" },
-    "actor": {
-      "type": ["string", "null"],
-      "minLength": 1,
-      "maxLength": 64
-    },
-    "kind": {
+  "$defs": {
+    "knownKind": {
       "type": "string",
       "enum": [
         "typing",
@@ -33,6 +26,25 @@
         "done",
         "error"
       ]
+    }
+  },
+  "properties": {
+    "v": { "const": 1 },
+    "t": { "const": "presence" },
+    "actor": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "fallback": {
+      "anyOf": [
+        { "$ref": "#/$defs/knownKind" },
+        { "type": "null" }
+      ]
     },
     "label": {
       "type": ["string", "null"],
@@ -43,6 +55,11 @@
       "type": ["integer", "null"],
       "minimum": 1000,
       "maximum": 15000
+    },
+    "from": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 64
     }
   },
   "additionalProperties": true
