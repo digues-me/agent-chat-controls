@@ -27,9 +27,49 @@
       "entries": { "idle.png": 600000, "idle.tgs": 1000 }
     },
     {
-      "reason": "total uncompressed archive exceeds 1 MB",
+      "reason": "total uncompressed archive exceeds 1 MB for non-video pack",
       "manifest": { "v": 1, "rev": 1, "poster": "idle.png", "states": { "idle": { "file": "idle.tgs", "loop": true } } },
       "entries": { "idle.png": 500000, "idle.tgs": 200000, "extra.bin": 400000 }
+    },
+    {
+      "reason": "invalid presentation value",
+      "manifest": { "v": 1, "rev": 1, "poster": "poster.png", "presentation": "square", "states": { "idle": { "file": "idle.mov", "loop": true } } },
+      "entries": { "poster.png": 1000, "idle.mov": 100000 }
+    },
+    {
+      "reason": "flat exceeds 512 KB",
+      "manifest": { "v": 1, "rev": 1, "poster": "poster.png", "flat": "flat.png", "states": { "idle": { "file": "idle.mov", "loop": true } } },
+      "entries": { "poster.png": 1000, "flat.png": 600000, "idle.mov": 100000 }
+    },
+    {
+      "reason": "video clip exceeds 1.5 MiB",
+      "manifest": { "v": 1, "rev": 1, "poster": "poster.png", "states": { "idle": { "file": "idle.mov", "loop": true } } },
+      "entries": { "poster.png": 1000, "idle.mov": 1600000 }
+    },
+    {
+      "reason": "video archive exceeds 8 MiB",
+      "manifest": {
+        "v": 1,
+        "rev": 1,
+        "poster": "poster.png",
+        "states": {
+          "idle": { "file": "idle.mov", "loop": true },
+          "thinking": { "file": "thinking.mov", "loop": true },
+          "working": { "file": "working.mov", "loop": true },
+          "waiting_for_user": { "file": "waiting.mov", "loop": true },
+          "done": { "file": "done.mov", "loop": false },
+          "error": { "file": "error.mov", "loop": false }
+        }
+      },
+      "entries": {
+        "poster.png": 100000,
+        "idle.mov": 1400000,
+        "thinking.mov": 1400000,
+        "working.mov": 1400000,
+        "waiting.mov": 1400000,
+        "done.mov": 1400000,
+        "error.mov": 1400000
+      }
     }
   ]
 }

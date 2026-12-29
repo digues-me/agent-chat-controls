@@ -1,0 +1,53 @@
+{
+  "name": "valid floating alpha-video bot-avatar pack with flat selfavatar and webm fallback",
+  "manifest": {
+    "v": 1,
+    "rev": 2,
+    "poster": "poster.png",
+    "flat": "flat.png",
+    "presentation": "floating",
+    "states": {
+      "idle": { "file": "idle.mov", "fallback": "idle.webm", "loop": true },
+      "thinking": { "file": "thinking.mov", "fallback": "thinking.webm", "loop": true },
+      "working": { "file": "working.mov", "fallback": "working.webm", "loop": true },
+      "waiting_for_user": { "file": "waiting_for_user.mov", "fallback": "waiting_for_user.webm", "loop": true },
+      "done": { "file": "done.mov", "fallback": "done.webm", "loop": false },
+      "error": { "file": "error.mov", "fallback": "error.webm", "loop": false }
+    }
+  },
+  "entries": {
+    "manifest.toml": 120,
+    "native.json": 64,
+    "index.html": 2400,
+    "avatar.json": 680,
+    "poster.png": 82000,
+    "flat.png": 64000,
+    "idle.mov": 620000,
+    "idle.webm": 610000,
+    "thinking.mov": 630000,
+    "thinking.webm": 640000,
+    "working.mov": 660000,
+    "working.webm": 580000,
+    "waiting_for_user.mov": 620000,
+    "waiting_for_user.webm": 605000,
+    "done.mov": 650000,
+    "done.webm": 575000,
+    "error.mov": 610000,
+    "error.webm": 615000
+  },
+  "expected": {
+    "v": 1,
+    "rev": 2,
+    "poster": "poster.png",
+    "flat": "flat.png",
+    "presentation": "floating",
+    "states": {
+      "idle": { "file": "idle.mov", "fallback": "idle.webm", "loop": true },
+      "thinking": { "file": "thinking.mov", "fallback": "thinking.webm", "loop": true },
+      "working": { "file": "working.mov", "fallback": "working.webm", "loop": true },
+      "waiting_for_user": { "file": "waiting_for_user.mov", "fallback": "waiting_for_user.webm", "loop": true },
+      "done": { "file": "done.mov", "fallback": "done.webm", "loop": false },
+      "error": { "file": "error.mov", "fallback": "error.webm", "loop": false }
+    }
+  }
+}

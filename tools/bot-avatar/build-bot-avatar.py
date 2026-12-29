@@ -1,0 +1,393 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow>=10.0.0", "numpy>=1.26.0"]
+# ///
+"""
+Model-agnostic builder for webxdc-native bot-avatar v1 (.avatar.xdc) packs.
+
+Supports:
+  - Packing seamless Start==End videos from ANY video model (Google Flow Omni 1.2 Flash,
+    Veo 3.1, Kling, Wan 2.2, etc.) with automatic Apple Vision (macOS) neural matting
+  - Packing pre-encoded alpha videos (.mov / .webm) + poster.png directly
+  - Printing ranked model recommendations and prompting rules (--recommendations)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+STATES = [
+    ("idle", True),
+    ("thinking", True),
+    ("working", True),
+    ("waiting_for_user", True),
+    ("done", False),
+    ("error", False),
+]
+
+MAX_VIDEO_BYTES = 1_536 * 1024
+MAX_POSTER_BYTES = 512 * 1024
+MAX_VIDEO_ARCHIVE_BYTES = 8 * 1024 * 1024
+
+APPLE_VISION_MATTE_SWIFT = r"""
+import AppKit
+import CoreImage
+import Foundation
+import Vision
+
+let inDir = URL(fileURLWithPath: CommandLine.arguments[1])
+let outDir = URL(fileURLWithPath: CommandLine.arguments[2])
+let outSize = Int(CommandLine.arguments[3]) ?? 384
+
+let fm = FileManager.default
+try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
+let files = try fm.contentsOfDirectory(at: inDir, includingPropertiesForKeys: nil)
+    .filter { $0.pathExtension == "png" }
+    .sorted { $0.lastPathComponent < $1.lastPathComponent }
+
+let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+
+for file in files {
+    guard let src = CIImage(contentsOf: file) else { continue }
+    let handler = VNImageRequestHandler(ciImage: src, options: [:])
+    let req = VNGenerateForegroundInstanceMaskRequest()
+    try handler.perform([req])
+    guard let obs = req.results?.first else { continue }
+
+    let maskPixelBuffer = try obs.generateScaledMaskForImage(forInstances: obs.allInstances, from: handler)
+    let maskCI = CIImage(cvPixelBuffer: maskPixelBuffer)
+
+    let clearBG = CIImage(color: .clear).cropped(to: src.extent)
+    guard let blend = CIFilter(name: "CIBlendWithMask") else { continue }
+    blend.setValue(src, forKey: kCIInputImageKey)
+    blend.setValue(clearBG, forKey: kCIInputBackgroundImageKey)
+    blend.setValue(maskCI, forKey: kCIInputMaskImageKey)
+    guard let masked = blend.outputImage?.cropped(to: src.extent) else { continue }
+
+    let scale = CGFloat(outSize) / src.extent.width
+    guard let lanczos = CIFilter(name: "CILanczosScaleTransform") else { continue }
+    lanczos.setValue(masked, forKey: kCIInputImageKey)
+    lanczos.setValue(scale, forKey: kCIInputScaleKey)
+    lanczos.setValue(1.0, forKey: kCIInputAspectRatioKey)
+    guard let resized = lanczos.outputImage?.cropped(to: CGRect(x: 0, y: 0, width: outSize, height: outSize)) else { continue }
+
+    let outURL = outDir.appendingPathComponent(file.lastPathComponent)
+    try ciContext.writePNGRepresentation(of: resized, to: outURL, format: .RGBA8, colorSpace: colorSpace, options: [:])
+}
+"""
+
+RECOMMENDATIONS_TEXT = """
+Model-agnostic bot-avatar generation guide (webxdc-native bot-avatar v1)
+========================================================================
+
+1. Base portrait (1:1 neutral character bust on clean light studio backdrop #F2F4F7):
+   - Recommended (3D/expressive): Google Flow (Nano Banana) or OpenAI gpt-image (high quality)
+   - Good alternatives: Gemini image models, Recraft/Ideogram (flat/vector), local FLUX/Qwen-Image
+   - Rules:
+     * Floating bust only (head + shoulders), centered with ~6% margin
+     * Neutral relaxed expression, looking slightly toward the viewer
+     * No circular frame, no status rings, no badges, no detached hands
+
+2. Animation clips (6 states: idle, thinking, working, waiting_for_user, done, error):
+   - Best quality: Google Flow Omni 1.2 Flash (with Start Frame = End Frame = base portrait)
+   - Strong alternatives: Google Veo 3.1 (first+last frame), Kling (start+end frame)
+   - Local/free: Wan 2.2 (Apache-2.0) when running offline
+   - Acting & loop rules (critical for zero-jump transitions):
+     * ALWAYS set Start Frame == End Frame == your neutral base portrait
+     * Keep each clip intact (do NOT cut mid-clip) so every handoff returns to the exact neutral pose
+     * Use pure facial, eye, eyebrow, ear, head-tilt, and neck acting (breathing, blinks, eyebrow arch,
+       curious tilt, satisfied nod, wink, ear flop + head shake)
+     * AVOID floating props without hands (sunglasses/magnifying lenses appearing out of thin air cause
+       morphing artifacts and matting smudges)
+     * Use a clean neutral studio background (#F2F4F7), NOT neon chroma green/magenta (avoids edge spill)
+
+3. Packing with this tool:
+   uv run tools/bot-avatar/build-bot-avatar.py \\
+     --from-videos ./raw-clips \\
+     --out ./my-bot.avatar.xdc \\
+     --name "My Bot" \\
+     --rev 1 \\
+     --flat-bg "#1B4332"
+"""
+
+
+def parse_hex_color(value: str) -> tuple[int, int, int]:
+    s = value.strip().lstrip("#")
+    if len(s) != 6:
+        raise ValueError(f"Expected 6-digit hex color, got: {value}")
+    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+
+
+def make_flat_avatar(poster_path: Path, out_path: Path, bg_hex: str, size: int = 384) -> None:
+    """Create an opaque brand-colored disc avatar for Delta Chat selfavatar sync."""
+    rgb = parse_hex_color(bg_hex)
+    bg = Image.new("RGBA", (size, size), rgb + (255,))
+    # Subtle soft radial vignette for depth
+    draw = ImageDraw.Draw(bg)
+    lighter = tuple(min(255, c + 18) for c in rgb)
+    pad = int(size * 0.06)
+    draw.ellipse([pad, pad, size - pad, size - pad], fill=lighter + (255,))
+
+    fg = Image.open(poster_path).convert("RGBA")
+    inner = int(size * 0.90)
+    fg = fg.resize((inner, inner), Image.LANCZOS)
+    offset = ((size - inner) // 2, size - inner)
+    bg.alpha_composite(fg, offset)
+    bg.convert("RGB").save(out_path, "PNG", optimize=True)
+
+
+def run_checked(cmd: list[str]) -> None:
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"Command failed ({res.returncode}): {' '.join(cmd)}\n{res.stderr}")
+
+
+def matte_frames_macos(in_dir: Path, out_dir: Path, size: int, tmp_root: Path) -> None:
+    swift_file = tmp_root / "matte_vision.swift"
+    if not swift_file.exists():
+        swift_file.write_text(APPLE_VISION_MATTE_SWIFT, encoding="utf-8")
+    run_checked(["swift", str(swift_file), str(in_dir), str(out_dir), str(size)])
+
+
+def encode_mov_alpha(frames_dir: Path, out_path: Path, fps: int, bitrate_k: int) -> None:
+    run_checked([
+        "ffmpeg", "-y", "-v", "error",
+        "-framerate", str(fps),
+        "-i", str(frames_dir / "f_%04d.png"),
+        "-an",  # strictly no audio track
+        "-c:v", "hevc_videotoolbox",
+        "-alpha_quality", "0.75",
+        "-b:v", f"{bitrate_k}k",
+        "-tag:v", "hvc1",
+        "-pix_fmt", "bgra",
+        "-movflags", "+faststart",
+        str(out_path),
+    ])
+
+
+def encode_webm_alpha(frames_dir: Path, out_path: Path, fps: int, bitrate_k: int) -> None:
+    run_checked([
+        "ffmpeg", "-y", "-v", "error",
+        "-framerate", str(fps),
+        "-i", str(frames_dir / "f_%04d.png"),
+        "-an",  # strictly no audio track
+        "-c:v", "libvpx-vp9",
+        "-pix_fmt", "yuva420p",
+        "-b:v", f"{bitrate_k}k",
+        "-deadline", "good",
+        "-cpu-used", "2",
+        "-auto-alt-ref", "0",
+        str(out_path),
+    ])
+
+
+def probe_has_audio(path: Path) -> bool:
+    res = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=True,
+    )
+    return bool(res.stdout.strip())
+
+
+def load_reference_index_html() -> str:
+    ref = Path(__file__).resolve().parents[2] / "reference" / "bot-avatar" / "v1" / "index.html"
+    if ref.exists():
+        return ref.read_text(encoding="utf-8")
+    return "<!doctype html><meta charset='utf-8'><title>Bot Avatar</title><p>Bot Avatar Pack</p>"
+
+
+def pack_xdc(
+    out_path: Path,
+    name: str,
+    rev: int,
+    presentation: str,
+    poster_path: Path,
+    flat_path: Path | None,
+    state_files: dict[str, tuple[Path, Path | None, bool]],
+) -> None:
+    states_json: dict[str, dict[str, object]] = {}
+    media_entries: list[tuple[str, Path, int]] = []
+
+    poster_bytes = poster_path.stat().st_size
+    if poster_bytes > MAX_POSTER_BYTES:
+        raise ValueError(f"poster.png exceeds {MAX_POSTER_BYTES} bytes ({poster_bytes})")
+
+    if flat_path and flat_path.stat().st_size > MAX_POSTER_BYTES:
+        raise ValueError(f"flat.png exceeds {MAX_POSTER_BYTES} bytes ({flat_path.stat().st_size})")
+
+    for st_name, (primary, fallback, loop) in state_files.items():
+        if primary.suffix in (".mov", ".webm") and probe_has_audio(primary):
+            raise ValueError(f"{primary.name} contains an audio track; bot-avatar videos must be audio-free (-an)")
+        if primary.stat().st_size > MAX_VIDEO_BYTES:
+            raise ValueError(f"{primary.name} exceeds {MAX_VIDEO_BYTES} bytes ({primary.stat().st_size})")
+        entry: dict[str, object] = {"file": primary.name, "loop": loop}
+        media_entries.append((primary.name, primary, zipfile.ZIP_STORED if primary.suffix in (".mov", ".webm") else zipfile.ZIP_DEFLATED))
+
+        if fallback is not None:
+            if fallback.suffix in (".mov", ".webm") and probe_has_audio(fallback):
+                raise ValueError(f"{fallback.name} contains an audio track; bot-avatar videos must be audio-free (-an)")
+            if fallback.stat().st_size > MAX_VIDEO_BYTES:
+                raise ValueError(f"{fallback.name} exceeds {MAX_VIDEO_BYTES} bytes ({fallback.stat().st_size})")
+            entry["fallback"] = fallback.name
+            media_entries.append((fallback.name, fallback, zipfile.ZIP_STORED if fallback.suffix in (".mov", ".webm") else zipfile.ZIP_DEFLATED))
+
+        states_json[st_name] = entry
+
+    avatar_manifest: dict[str, object] = {
+        "v": 1,
+        "rev": rev,
+        "poster": "poster.png",
+        "presentation": presentation,
+        "states": states_json,
+    }
+    if flat_path is not None:
+        avatar_manifest["flat"] = "flat.png"
+
+    native_manifest = {"schema": 1, "type": "bot-avatar", "version": 1}
+    manifest_toml = f'name = "{name}"\n'
+    index_html = load_reference_index_html()
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out_path, "w") as zf:
+        zf.writestr("manifest.toml", manifest_toml, compress_type=zipfile.ZIP_DEFLATED)
+        zf.writestr("native.json", json.dumps(native_manifest, indent=2) + "\n", compress_type=zipfile.ZIP_DEFLATED)
+        zf.writestr("avatar.json", json.dumps(avatar_manifest, indent=2) + "\n", compress_type=zipfile.ZIP_DEFLATED)
+        zf.writestr("index.html", index_html, compress_type=zipfile.ZIP_DEFLATED)
+        zf.write(poster_path, "poster.png", compress_type=zipfile.ZIP_DEFLATED)
+        if flat_path is not None:
+            zf.write(flat_path, "flat.png", compress_type=zipfile.ZIP_DEFLATED)
+        for arcname, file_path, compress_type in media_entries:
+            zf.write(file_path, arcname, compress_type=compress_type)
+
+    compressed_size = out_path.stat().st_size
+    with zipfile.ZipFile(out_path, "r") as zf:
+        uncompressed_size = sum(info.file_size for info in zf.infolist())
+
+    if compressed_size > MAX_VIDEO_ARCHIVE_BYTES or uncompressed_size > MAX_VIDEO_ARCHIVE_BYTES:
+        raise ValueError(
+            f"Archive exceeds 8 MiB cap (compressed={compressed_size}, uncompressed={uncompressed_size}). "
+            "Reduce --bitrate or omit --include-webm."
+        )
+
+    print(f"Packed {out_path} (compressed={compressed_size / 1024:.1f} KB, uncompressed={uncompressed_size / 1024:.1f} KB)")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build a webxdc-native bot-avatar v1 (.avatar.xdc) pack")
+    parser.add_argument("--recommendations", action="store_true", help="Print model recommendations and prompting guide")
+    parser.add_argument("--from-videos", type=Path, help="Directory with raw videos (idle.mp4, thinking.mp4, ...)")
+    parser.add_argument("--from-preencoded", type=Path, help="Directory with pre-encoded .mov/.webm + poster.png")
+    parser.add_argument("--out", type=Path, help="Output .avatar.xdc path")
+    parser.add_argument("--name", default="Bot Avatar", help="Display name in manifest.toml")
+    parser.add_argument("--rev", type=int, default=1, help="Monotonically increasing revision integer (>= 1)")
+    parser.add_argument("--presentation", choices=["floating", "circle"], default="floating")
+    parser.add_argument("--size", type=int, default=384, help="Square pixel size (<= 512, default 384)")
+    parser.add_argument("--fps", type=int, default=24, help="Target fps (default 24)")
+    parser.add_argument("--bitrate", type=int, default=450, help="Target video bitrate in kbps (default 450)")
+    parser.add_argument("--include-webm", action="store_true", help="Bundle VP9 .webm fallback alongside HEVC .mov")
+    parser.add_argument("--flat-bg", default="#1B4332", help="Hex background color for flat.png selfavatar (empty to skip)")
+    args = parser.parse_args()
+
+    if args.recommendations:
+        print(RECOMMENDATIONS_TEXT.strip())
+        return 0
+
+    if not args.out or (not args.from_videos and not args.from_preencoded):
+        parser.error("Provide --out and either --from-videos or --from-preencoded (or --recommendations)")
+
+    if args.size > 512:
+        parser.error("--size must be <= 512")
+
+    with tempfile.TemporaryDirectory(prefix="bot-avatar-build-") as td:
+        tmp = Path(td)
+        state_files: dict[str, tuple[Path, Path | None, bool]] = {}
+
+        if args.from_preencoded:
+            src = args.from_preencoded
+            poster_path = src / "poster.png"
+            if not poster_path.exists():
+                raise FileNotFoundError(f"Missing poster.png in {src}")
+            for st_name, loop in STATES:
+                mov = src / f"{st_name}.mov"
+                webm = src / f"{st_name}.webm"
+                if not mov.exists() and not webm.exists():
+                    continue
+                primary = mov if mov.exists() else webm
+                fallback = webm if (args.include_webm and mov.exists() and webm.exists()) else None
+                state_files[st_name] = (primary, fallback, loop)
+            if not state_files:
+                raise FileNotFoundError(f"No state .mov/.webm files found in {src}")
+        else:
+            if platform.system() != "Darwin":
+                raise RuntimeError("Automatic Apple Vision matting requires macOS; pass --from-preencoded on Linux/Windows")
+            src = args.from_videos
+            poster_path = tmp / "poster.png"
+            for st_name, loop in STATES:
+                candidates = list(src.glob(f"{st_name}.*"))
+                if not candidates:
+                    continue
+                raw_vid = candidates[0]
+                raw_dir = tmp / f"{st_name}_raw"
+                mat_dir = tmp / f"{st_name}_mat"
+                raw_dir.mkdir()
+                mat_dir.mkdir()
+                run_checked([
+                    "ffmpeg", "-y", "-v", "error", "-i", str(raw_vid),
+                    "-vf", f"crop=min(iw\\,ih):min(iw\\,ih),fps={args.fps}",
+                    str(raw_dir / "f_%04d.png"),
+                ])
+                matte_frames_macos(raw_dir, mat_dir, args.size, tmp)
+                frames = sorted(mat_dir.glob("*.png"))
+                if st_name == "idle" or not poster_path.exists():
+                    shutil.copyfile(frames[0], poster_path)
+
+                # Verify Start == End alignment against poster
+                p_arr = np.asarray(Image.open(poster_path).convert("RGBA"), dtype=np.float32)
+                s_diff = float(np.abs(np.asarray(Image.open(frames[0]).convert("RGBA"), dtype=np.float32) - p_arr).mean())
+                e_diff = float(np.abs(np.asarray(Image.open(frames[-1]).convert("RGBA"), dtype=np.float32) - p_arr).mean())
+                print(f"{st_name:18s}: {len(frames)} frames, start_diff={s_diff:.2f}, end_diff={e_diff:.2f}")
+
+                mov_out = tmp / f"{st_name}.mov"
+                encode_mov_alpha(mat_dir, mov_out, args.fps, args.bitrate)
+                webm_out: Path | None = None
+                if args.include_webm:
+                    webm_out = tmp / f"{st_name}.webm"
+                    encode_webm_alpha(mat_dir, webm_out, args.fps, args.bitrate)
+                state_files[st_name] = (mov_out, webm_out, loop)
+
+            if not state_files:
+                raise FileNotFoundError(f"No state videos found in {src}")
+
+        flat_path: Path | None = None
+        if args.flat_bg:
+            flat_path = tmp / "flat.png"
+            make_flat_avatar(poster_path, flat_path, args.flat_bg, size=args.size)
+
+        pack_xdc(
+            out_path=args.out,
+            name=args.name,
+            rev=args.rev,
+            presentation=args.presentation,
+            poster_path=poster_path,
+            flat_path=flat_path,
+            state_files=state_files,
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

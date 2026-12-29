@@ -13,6 +13,16 @@
       "minLength": 5,
       "maxLength": 128
     },
+    "flat": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._-]*\\.(png|webp)$",
+      "minLength": 5,
+      "maxLength": 128
+    },
+    "presentation": {
+      "type": "string",
+      "enum": ["floating", "circle"]
+    },
     "states": {
       "type": "object",
       "minProperties": 1,
@@ -35,7 +45,13 @@
         "properties": {
           "file": {
             "type": "string",
-            "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._-]*\\.(tgs|json|webp|png)$",
+            "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._-]*\\.(tgs|json|webp|png|mov|webm)$",
+            "minLength": 5,
+            "maxLength": 128
+          },
+          "fallback": {
+            "type": "string",
+            "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._-]*\\.(tgs|json|webp|png|mov|webm)$",
             "minLength": 5,
             "maxLength": 128
           },
