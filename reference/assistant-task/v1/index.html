@@ -87,10 +87,10 @@ function render() {
 setInterval(() => {
   const s = current.snapshot;
   if (!s || (s.state !== "running" && s.state !== "waiting")) return;
-  if (!Array.isArray(s.phrases) || s.phrases.length <= 1) return;
-  phraseIdx = (phraseIdx + 1) % s.phrases.length;
+  if (!Array.isArray(s.phrases) || phraseIdx + 1 >= s.phrases.length) return;
+  phraseIdx += 1;
   render();
-}, 3500);
+}, 6500);
 
 if (window.webxdc?.setUpdateListener) {
   window.webxdc.setUpdateListener((update) => {
