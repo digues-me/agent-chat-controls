@@ -43,6 +43,81 @@
         "kind": "recording_voice",
         "ttlMs": 5000
       }
+    },
+    {
+      "opts": { "isBot": false, "isGroup": false },
+      "event": {
+        "v": 1,
+        "t": "presence",
+        "kind": "choosing_sticker",
+        "ttlMs": 6000
+      },
+      "expected": {
+        "v": 1,
+        "t": "presence",
+        "kind": "choosing_sticker",
+        "ttlMs": 6000
+      }
+    },
+    {
+      "opts": { "isBot": false, "isGroup": false },
+      "event": {
+        "v": 1,
+        "t": "presence",
+        "kind": "choosing_gif",
+        "ttlMs": 6000
+      },
+      "expected": {
+        "v": 1,
+        "t": "presence",
+        "kind": "choosing_gif",
+        "ttlMs": 6000
+      }
+    },
+    {
+      "opts": { "isBot": false, "isGroup": false },
+      "event": {
+        "v": 1,
+        "t": "presence",
+        "kind": "uploading_photo",
+        "ttlMs": 6000
+      },
+      "expected": {
+        "v": 1,
+        "t": "presence",
+        "kind": "uploading_photo",
+        "ttlMs": 6000
+      }
+    },
+    {
+      "opts": { "isBot": false, "isGroup": false },
+      "event": {
+        "v": 1,
+        "t": "presence",
+        "kind": "uploading_video",
+        "ttlMs": 6000
+      },
+      "expected": {
+        "v": 1,
+        "t": "presence",
+        "kind": "uploading_video",
+        "ttlMs": 6000
+      }
+    },
+    {
+      "opts": { "isBot": false, "isGroup": false },
+      "event": {
+        "v": 1,
+        "t": "presence",
+        "kind": "uploading_file",
+        "ttlMs": 6000
+      },
+      "expected": {
+        "v": 1,
+        "t": "presence",
+        "kind": "uploading_file",
+        "ttlMs": 6000
+      }
     }
   ]
 }

@@ -6,7 +6,12 @@ export const HUMAN_KINDS = new Set([
   "typing",
   "recording_voice",
   "recording_video",
+  "choosing_sticker",
+  "choosing_gif",
   "uploading",
+  "uploading_photo",
+  "uploading_video",
+  "uploading_file",
   "idle",
 ]);
 
