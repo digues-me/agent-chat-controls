@@ -190,38 +190,52 @@ def decontaminate_frames(raw_dir: Path, mat_dir: Path) -> None:
         Image.fromarray((np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGBA").save(mf)
 
 
-def encode_mov_alpha(frames_dir: Path, out_path: Path, fps: int, bitrate_k: int) -> None:
-    # VideoToolbox HEVC+Alpha expects premultiplied BGRA so lossy chroma/luma ringing never creates bright edge speckles.
-    premult_dir = frames_dir.parent / f"{frames_dir.name}_premult"
-    premult_dir.mkdir(exist_ok=True)
-    for mf in sorted(frames_dir.glob("*.png")):
-        arr = np.asarray(Image.open(mf).convert("RGBA"), dtype=np.float32) / 255.0
-        a = arr[..., 3:4]
-        out = np.concatenate([arr[..., :3] * a, a], axis=-1)
-        Image.fromarray((np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGBA").save(premult_dir / mf.name)
-    run_checked([
-        "ffmpeg", "-y", "-v", "error",
-        "-framerate", str(fps),
-        "-i", str(premult_dir / "f_%04d.png"),
-        "-an",  # strictly no audio track
-        "-c:v", "hevc_videotoolbox",
-        "-alpha_quality", "1.0",
-        "-b:v", f"{bitrate_k}k",
-        "-tag:v", "hvc1",
-        "-pix_fmt", "bgra",
-        "-movflags", "+faststart",
-        str(out_path),
-    ])
+def encode_mov_video(frames_dir: Path, out_path: Path, fps: int, bitrate_k: int, with_alpha: bool) -> None:
+    if with_alpha:
+        # VideoToolbox HEVC+Alpha expects premultiplied BGRA so lossy chroma/luma ringing never creates bright edge speckles.
+        premult_dir = frames_dir.parent / f"{frames_dir.name}_premult"
+        premult_dir.mkdir(exist_ok=True)
+        for mf in sorted(frames_dir.glob("*.png")):
+            arr = np.asarray(Image.open(mf).convert("RGBA"), dtype=np.float32) / 255.0
+            a = arr[..., 3:4]
+            out = np.concatenate([arr[..., :3] * a, a], axis=-1)
+            Image.fromarray((np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGBA").save(premult_dir / mf.name)
+        run_checked([
+            "ffmpeg", "-y", "-v", "error",
+            "-framerate", str(fps),
+            "-i", str(premult_dir / "f_%04d.png"),
+            "-an",  # strictly no audio track
+            "-c:v", "hevc_videotoolbox",
+            "-alpha_quality", "1.0",
+            "-b:v", f"{bitrate_k}k",
+            "-tag:v", "hvc1",
+            "-pix_fmt", "bgra",
+            "-movflags", "+faststart",
+            str(out_path),
+        ])
+    else:
+        run_checked([
+            "ffmpeg", "-y", "-v", "error",
+            "-framerate", str(fps),
+            "-i", str(frames_dir / "f_%04d.png"),
+            "-an",  # strictly no audio track
+            "-c:v", "hevc_videotoolbox",
+            "-b:v", f"{bitrate_k}k",
+            "-tag:v", "hvc1",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            str(out_path),
+        ])
 
 
-def encode_webm_alpha(frames_dir: Path, out_path: Path, fps: int, bitrate_k: int) -> None:
+def encode_webm_video(frames_dir: Path, out_path: Path, fps: int, bitrate_k: int, with_alpha: bool) -> None:
     run_checked([
         "ffmpeg", "-y", "-v", "error",
         "-framerate", str(fps),
         "-i", str(frames_dir / "f_%04d.png"),
         "-an",  # strictly no audio track
         "-c:v", "libvpx-vp9",
-        "-pix_fmt", "yuva420p",
+        "-pix_fmt", "yuva420p" if with_alpha else "yuv420p",
         "-b:v", f"{bitrate_k}k",
         "-deadline", "good",
         "-cpu-used", "2",
@@ -329,7 +343,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, help="Output .avatar.xdc path")
     parser.add_argument("--name", default="Bot Avatar", help="Display name in manifest.toml")
     parser.add_argument("--rev", type=int, default=1, help="Monotonically increasing revision integer (>= 1)")
-    parser.add_argument("--presentation", choices=["floating", "circle"], default="floating")
+    parser.add_argument("--presentation", choices=["floating", "circle"], default="circle")
     parser.add_argument("--size", type=int, default=384, help="Square pixel size (<= 512, default 384)")
     parser.add_argument("--fps", type=int, default=24, help="Target fps (default 24)")
     parser.add_argument("--bitrate", type=int, default=450, help="Target video bitrate in kbps (default 450)")
@@ -398,11 +412,12 @@ def main() -> int:
                 print(f"{st_name:18s}: {len(frames)} frames, start_diff={s_diff:.2f}, end_diff={e_diff:.2f}")
 
                 mov_out = tmp / f"{st_name}.mov"
-                encode_mov_alpha(mat_dir, mov_out, args.fps, args.bitrate)
+                with_alpha = args.presentation == "floating"
+                encode_mov_video(mat_dir, mov_out, args.fps, args.bitrate, with_alpha=with_alpha)
                 webm_out: Path | None = None
                 if args.include_webm:
                     webm_out = tmp / f"{st_name}.webm"
-                    encode_webm_alpha(mat_dir, webm_out, args.fps, args.bitrate)
+                    encode_webm_video(mat_dir, webm_out, args.fps, args.bitrate, with_alpha=with_alpha)
                 state_files[st_name] = (mov_out, webm_out, loop)
 
             if not state_files:
