@@ -1,0 +1,116 @@
+{
+  "name": "Handoff lifecycle: waiting -> connect -> active control -> returnControl -> active view -> release",
+  "updates": [
+    {
+      "payload": {
+        "v": 1,
+        "seq": 1,
+        "state": "waiting",
+        "intent": "intervention",
+        "mode": "view",
+        "allowControl": true,
+        "automation": "paused",
+        "target": { "id": "tab-1", "kind": "browser-tab", "label": "GitHub" },
+        "title": "Sign in to GitHub",
+        "reason": "2FA prompt requires manual confirmation",
+        "viewport": { "width": 1280, "height": 800 },
+        "taskId": "task-42",
+        "expiresAt": 1798395600
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "connect",
+        "sid": "0123456789abcdef0123456789abcdef",
+        "mode": "control"
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "seq": 2,
+        "state": "active",
+        "intent": "intervention",
+        "mode": "control",
+        "allowControl": true,
+        "automation": "paused",
+        "sid": "0123456789abcdef0123456789abcdef",
+        "target": { "id": "tab-1", "kind": "browser-tab", "label": "GitHub" },
+        "title": "Sign in to GitHub",
+        "reason": "2FA prompt requires manual confirmation",
+        "viewport": { "width": 1280, "height": 800, "revision": 1 },
+        "taskId": "task-42",
+        "expiresAt": 1798395600
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "returnControl",
+        "sid": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "seq": 3,
+        "state": "active",
+        "intent": "intervention",
+        "mode": "view",
+        "allowControl": true,
+        "automation": "running",
+        "sid": "0123456789abcdef0123456789abcdef",
+        "target": { "id": "tab-1", "kind": "browser-tab", "label": "GitHub" },
+        "title": "Sign in to GitHub",
+        "reason": "2FA prompt requires manual confirmation",
+        "viewport": { "width": 1280, "height": 800, "revision": 1 },
+        "taskId": "task-42",
+        "expiresAt": 1798395600
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "release",
+        "sid": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "seq": 4,
+        "state": "released",
+        "intent": "intervention",
+        "mode": "view",
+        "allowControl": true,
+        "automation": "running",
+        "target": { "id": "tab-1", "kind": "browser-tab", "label": "GitHub" },
+        "title": "Sign in to GitHub",
+        "reason": "2FA prompt requires manual confirmation",
+        "viewport": { "width": 1280, "height": 800, "revision": 1 },
+        "taskId": "task-42",
+        "expiresAt": 1798395600
+      }
+    }
+  ],
+  "expected": {
+    "snapshot": {
+      "v": 1,
+      "seq": 4,
+      "state": "released",
+      "intent": "intervention",
+      "mode": "view",
+      "allowControl": true,
+      "automation": "running",
+      "target": { "id": "tab-1", "kind": "browser-tab", "label": "GitHub" },
+      "capabilities": ["view", "control", "pointer", "keyboard", "text", "wheel"],
+      "title": "Sign in to GitHub",
+      "reason": "2FA prompt requires manual confirmation",
+      "viewport": { "width": 1280, "height": 800, "revision": 1 },
+      "taskId": "task-42",
+      "expiresAt": 1798395600
+    },
+    "pendingAction": null
+  }
+}

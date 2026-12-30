@@ -1,0 +1,77 @@
+{
+  "name": "Rejects mismatched sid, view-only control request, and invalid snapshots",
+  "updates": [
+    {
+      "payload": {
+        "v": 1,
+        "seq": 1,
+        "state": "active",
+        "intent": "watch",
+        "mode": "view",
+        "allowControl": false,
+        "automation": "running",
+        "sid": "11111111111111111111111111111111",
+        "target": { "id": "tab-2", "kind": "browser-tab" },
+        "reason": "Live browser session",
+        "viewport": { "width": 1280, "height": 720 },
+        "expiresAt": 1798399200
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "requestControl",
+        "sid": "11111111111111111111111111111111"
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "disconnect",
+        "sid": "22222222222222222222222222222222"
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "seq": 2,
+        "state": "active",
+        "mode": "control",
+        "allowControl": false,
+        "sid": "11111111111111111111111111111111",
+        "target": { "id": "tab-2", "kind": "browser-tab" },
+        "reason": "Invalid control without allowControl",
+        "viewport": { "width": 1280, "height": 720 },
+        "expiresAt": 1798399200
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "disconnect",
+        "sid": "11111111111111111111111111111111"
+      }
+    }
+  ],
+  "expected": {
+    "snapshot": {
+      "v": 1,
+      "seq": 1,
+      "state": "active",
+      "intent": "watch",
+      "mode": "view",
+      "allowControl": false,
+      "automation": "running",
+      "sid": "11111111111111111111111111111111",
+      "target": { "id": "tab-2", "kind": "browser-tab" },
+      "capabilities": ["view"],
+      "reason": "Live browser session",
+      "viewport": { "width": 1280, "height": 720, "revision": 1 },
+      "expiresAt": 1798399200
+    },
+    "pendingAction": {
+      "action": "disconnect",
+      "sid": "11111111111111111111111111111111"
+    }
+  }
+}

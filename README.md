@@ -25,6 +25,7 @@ Each chat app draws the controls its own way; this specification defines the mes
 | `bot-config` | Live settings card the owner can edit | Stays open and updates in place whenever a setting changes | [`bot-config/v1.md`](spec/bot-config/v1.md) | [`bot-config.v1`](schemas/bot-config.v1.schema.json) |
 | `presence` | "Thinking..."-style live status | Live status, never saved; clears when the activity stops or times out | [`presence/v1.md`](spec/presence/v1.md) | [`presence.v1`](schemas/presence.v1.schema.json) |
 | `bot-avatar` | Animated avatar pack | Animates with the bot's status; a newer pack replaces the old one | [`bot-avatar/v1.md`](spec/bot-avatar/v1.md) | [`bot-avatar.v1`](schemas/bot-avatar.v1.schema.json) |
+| `screen` | Live browser or desktop view and control | Streams live view and hands control for CAPTCHAs, logins, or 2FA; returns to watching on hand-back | [`screen/v1.md`](spec/screen/v1.md) | [`screen.v1`](schemas/screen.v1.schema.json) |
 
 ### Proposals (drafts)
 
@@ -32,7 +33,6 @@ Each chat app draws the controls its own way; this specification defines the mes
 | --- | --- | --- |
 | `form` | Structured multi-field form | [`form/v1.md`](spec/form/v1.md) |
 | `secret` | Send a secret encrypted to one device | [`secret/v1.md`](spec/secret/v1.md) |
-| `screen` | Live screen sharing | [`screen/v1.md`](spec/screen/v1.md) |
 | `terminal` | Live shared terminal | [`terminal/v1.md`](spec/terminal/v1.md) |
 
 ## Examples

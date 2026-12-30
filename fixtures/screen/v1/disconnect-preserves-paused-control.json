@@ -1,0 +1,66 @@
+{
+  "name": "Disconnect while in control preserves paused automation until reconnect",
+  "updates": [
+    {
+      "payload": {
+        "v": 1,
+        "seq": 1,
+        "state": "active",
+        "intent": "intervention",
+        "mode": "control",
+        "allowControl": true,
+        "automation": "paused",
+        "sid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "target": { "id": "tab-1", "kind": "browser-tab", "label": "Bank login" },
+        "reason": "Enter 2FA code",
+        "viewport": { "width": 1280, "height": 800 },
+        "expiresAt": 1798395600
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "seq": 2,
+        "state": "waiting",
+        "intent": "intervention",
+        "mode": "control",
+        "allowControl": true,
+        "automation": "paused",
+        "sid": null,
+        "target": { "id": "tab-1", "kind": "browser-tab", "label": "Bank login" },
+        "reason": "Enter 2FA code",
+        "viewport": { "width": 1280, "height": 800 },
+        "expiresAt": 1798395600
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "connect",
+        "sid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "mode": "control"
+      }
+    }
+  ],
+  "expected": {
+    "snapshot": {
+      "v": 1,
+      "seq": 2,
+      "state": "waiting",
+      "intent": "intervention",
+      "mode": "control",
+      "allowControl": true,
+      "automation": "paused",
+      "target": { "id": "tab-1", "kind": "browser-tab", "label": "Bank login" },
+      "capabilities": ["view", "control", "pointer", "keyboard", "text", "wheel"],
+      "reason": "Enter 2FA code",
+      "viewport": { "width": 1280, "height": 800, "revision": 1 },
+      "expiresAt": 1798395600
+    },
+    "pendingAction": {
+      "action": "connect",
+      "sid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "mode": "control"
+    }
+  }
+}

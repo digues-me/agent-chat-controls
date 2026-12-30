@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/digues-me/agent-chat-controls/schemas/screen.v1.schema.json",
+  "title": "agent-chat-controls screen v1 payload",
+  "oneOf": [
+    { "$ref": "#/$defs/snapshot" },
+    { "$ref": "#/$defs/action" }
+  ],
+  "$defs": {
+    "sid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "target": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,64}$" },
+        "kind": { "enum": ["browser-tab", "desktop", "simulator"] },
+        "label": { "type": ["string", "null"], "minLength": 1, "maxLength": 80 }
+      },
+      "additionalProperties": true
+    },
+    "viewport": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 160, "maximum": 7680 },
+        "height": { "type": "integer", "minimum": 160, "maximum": 7680 },
+        "revision": { "type": ["integer", "null"], "minimum": 1 }
+      },
+      "additionalProperties": true
+    },
+    "capability": {
+      "enum": ["view", "control", "pointer", "keyboard", "text", "wheel"]
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["v", "seq", "state", "mode", "target", "reason", "viewport", "expiresAt"],
+      "not": { "required": ["action"] },
+      "properties": {
+        "v": { "const": 1 },
+        "seq": { "type": "integer", "minimum": 1 },
+        "state": { "enum": ["waiting", "active", "released", "cancelled", "expired"] },
+        "intent": { "type": ["string", "null"], "enum": ["intervention", "watch", null] },
+        "mode": { "enum": ["view", "control"] },
+        "allowControl": { "type": ["boolean", "null"] },
+        "automation": { "type": ["string", "null"], "enum": ["running", "paused", null] },
+        "sid": {
+          "anyOf": [
+            { "$ref": "#/$defs/sid" },
+            { "type": "null" }
+          ]
+        },
+        "target": { "$ref": "#/$defs/target" },
+        "capabilities": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/capability" },
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true
+            },
+            { "type": "null" }
+          ]
+        },
+        "title": { "type": ["string", "null"], "minLength": 1, "maxLength": 80 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "viewport": { "$ref": "#/$defs/viewport" },
+        "taskId": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "expiresAt": { "type": "integer", "minimum": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "const": "active" } }, "required": ["state"] },
+          "then": { "required": ["sid"], "properties": { "sid": { "$ref": "#/$defs/sid" } } },
+          "else": { "properties": { "sid": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "control" } }, "required": ["mode"] },
+          "then": {
+            "required": ["allowControl"],
+            "properties": {
+              "allowControl": { "const": true },
+              "automation": { "type": ["string", "null"], "enum": ["paused", null] }
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "action": {
+      "type": "object",
+      "required": ["v", "action"],
+      "not": { "required": ["seq"] },
+      "properties": {
+        "v": { "const": 1 },
+        "action": {
+          "enum": ["connect", "requestControl", "returnControl", "disconnect", "release", "dismiss"]
+        },
+        "sid": {
+          "anyOf": [
+            { "$ref": "#/$defs/sid" },
+            { "type": "null" }
+          ]
+        },
+        "mode": {
+          "type": ["string", "null"],
+          "enum": ["view", "control", null]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "const": "connect" } }, "required": ["action"] },
+          "then": {
+            "required": ["sid", "mode"],
+            "properties": {
+              "sid": { "$ref": "#/$defs/sid" },
+              "mode": { "enum": ["view", "control"] }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": { "enum": ["requestControl", "returnControl", "disconnect", "release"] }
+            },
+            "required": ["action"]
+          },
+          "then": {
+            "required": ["sid"],
+            "properties": {
+              "sid": { "$ref": "#/$defs/sid" },
+              "mode": { "type": "null" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "action": { "const": "dismiss" } }, "required": ["action"] },
+          "then": {
+            "properties": {
+              "sid": { "type": "null" },
+              "mode": { "type": "null" }
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    }
+  }
+}
