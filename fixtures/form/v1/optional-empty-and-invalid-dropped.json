@@ -1,0 +1,54 @@
+{
+  "name": "all-optional form accepts empty values and drops invalid dates, steps, and required-false toggles",
+  "updates": [
+    {
+      "payload": {
+        "v": 1,
+        "seq": 1,
+        "state": "open",
+        "prompt": "Optional filters",
+        "fields": [
+          { "id": "when", "kind": "date", "label": "Date" },
+          { "id": "budget", "kind": "number", "label": "Budget", "min": 0, "max": 100, "step": 0.5 }
+        ]
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "submit",
+        "values": { "when": "2027-02-30" }
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "submit",
+        "values": { "budget": 10.3 }
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "submit",
+        "values": {}
+      }
+    }
+  ],
+  "expected": {
+    "snapshot": {
+      "v": 1,
+      "seq": 1,
+      "state": "open",
+      "prompt": "Optional filters",
+      "fields": [
+        { "id": "when", "kind": "date", "label": "Date", "required": false, "withTime": false },
+        { "id": "budget", "kind": "number", "label": "Budget", "required": false, "min": 0, "max": 100, "step": 0.5 }
+      ]
+    },
+    "pendingAction": {
+      "action": "submit",
+      "values": {}
+    }
+  }
+}

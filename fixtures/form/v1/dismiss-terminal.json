@@ -1,0 +1,64 @@
+{
+  "name": "dismiss and terminal cancelled ignore later snapshots and actions",
+  "updates": [
+    {
+      "payload": {
+        "v": 1,
+        "seq": 1,
+        "state": "open",
+        "title": "Quick note",
+        "fields": [
+          { "id": "note", "kind": "text", "label": "Note", "required": true }
+        ]
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "dismiss",
+        "values": { "note": "invalid on dismiss" }
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "action": "dismiss",
+        "baseSeq": 1
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "seq": 2,
+        "state": "cancelled",
+        "title": "Quick note",
+        "fields": [
+          { "id": "note", "kind": "text", "label": "Note", "required": true }
+        ]
+      }
+    },
+    {
+      "payload": {
+        "v": 1,
+        "seq": 3,
+        "state": "open",
+        "title": "Should be ignored",
+        "fields": [
+          { "id": "note", "kind": "text", "label": "Note", "required": true }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "snapshot": {
+      "v": 1,
+      "seq": 2,
+      "state": "cancelled",
+      "title": "Quick note",
+      "fields": [
+        { "id": "note", "kind": "text", "label": "Note", "required": true, "multiline": false, "maxLength": 200 }
+      ]
+    },
+    "pendingAction": null
+  }
+}
