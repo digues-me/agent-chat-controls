@@ -1,32 +1,32 @@
 <h1 align="center">chat-primitives</h1>
 
 <p align="center">
-  <strong>Transport-agnostic interactive primitives for human–agent chat</strong><br>
-  Questions, approvals, background tasks, live bot settings, presence and animated avatar descriptors — pure schemas, reducers, conformance fixtures, and a zero-dependency TypeScript SDK
+  <strong>Transport-agnostic interactive primitives for chat</strong><br>
+  Questions, approvals, background tasks, live bot settings, presence and animated avatar descriptors as JSON Schemas, pure reducers, conformance fixtures and a zero-dependency TypeScript package
 </p>
 
 <p align="center">
-  <sub>Spec v1 &nbsp;·&nbsp; JSON Schema &nbsp;·&nbsp; Conformance Fixtures &nbsp;·&nbsp; Zero-Dependency TS SDK &nbsp;·&nbsp; MIT</sub>
+  <sub>Spec v1 &nbsp;·&nbsp; JSON Schema &nbsp;·&nbsp; Conformance Fixtures &nbsp;·&nbsp; TypeScript &nbsp;·&nbsp; MIT</sub>
 </p>
 
 <p align="center">
   <a href="#why">Why</a> &nbsp;·&nbsp;
   <a href="#primitives">Primitives</a> &nbsp;·&nbsp;
-  <a href="#transport-bindings">Transport bindings</a> &nbsp;·&nbsp;
-  <a href="#typescript-sdk">SDK</a> &nbsp;·&nbsp;
+  <a href="#transport-bindings">Transports</a> &nbsp;·&nbsp;
+  <a href="#sdk">SDK</a> &nbsp;·&nbsp;
   <a href="#repo-layout">Repo layout</a> &nbsp;·&nbsp;
   <a href="#credits">Credits</a>
 </p>
 
 ## Why
 
-Interactive chat elements (questions, tool approvals, background task progress, bot settings, live activity) have small, portable state machines that should not be coupled to any messaging transport.
+Questions, tool approvals, background task progress, bot settings and live presence are small state machines that do not belong to any single chat transport
 
-`chat-primitives` defines **only the transport-agnostic layer**: versioned JSON Schemas, pure reducers, plain-text sanitization, authority models, and conformance fixtures. There are no transport envelopes, no ZIP archives, no HTML fallbacks, and zero Node.js dependencies (`"types": []`, 100% browser- and edge-safe).
+This repo keeps only the transport-agnostic layer: versioned JSON Schemas, pure reducers, plain-text sanitization, authority rules and conformance fixtures. There are no transport envelopes, ZIP archives, HTML fallbacks or Node.js APIs (`types: []`)
 
 ## Primitives
 
-Core versioning (`v`, `seq`, `rev`), plain-text sanitization, durable vs ephemeral channels, authority models, and degradation rules live in [`spec/core.md`](spec/core.md).
+Core versioning (`v`, `seq`, `rev`), plain-text rules, durable vs ephemeral channels, authority models and degradation rules live in [`spec/core.md`](spec/core.md)
 
 ### Implemented (v1)
 
@@ -49,10 +49,10 @@ Core versioning (`v`, `seq`, `rev`), plain-text sanitization, durable vs ephemer
 
 ## Transport bindings
 
-- **WebXDC / Delta Chat**: [webxdc-native](https://github.com/digues-me/webxdc-native) — `.xdc` packaging, `native.json`, `index.html` fallbacks, 8 KB status-update fitting, 21-byte `webxdc_realtime` framing, `bot-avatar` ZIP tools, plus Delta Chat messaging types (`poll`, `sticker-pack`, `sticker-catalog`, `html`)
-- **Agents & bridges built on top**: [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge) (CLI/MCP/hooks for external AI agents), [minai](https://github.com/digues-me/minai) (personal AI agent), and [Digues](https://github.com/digues-me/digues-ios) (native iOS/Mac client)
+- WebXDC / Delta Chat: [webxdc-native](https://github.com/digues-me/webxdc-native) (`.xdc` packaging, `native.json`, `index.html` fallbacks, 8 KB status-update fitting, 21-byte `webxdc_realtime` framing, `bot-avatar` ZIP tools, plus Delta Chat messaging cards)
+- Agents and clients using it: [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge), [minai](https://github.com/digues-me/minai) and [Digues](https://github.com/digues-me/digues-ios)
 
-## TypeScript SDK
+## SDK
 
 ```json
 {
@@ -62,16 +62,16 @@ Core versioning (`v`, `seq`, `rev`), plain-text sanitization, durable vs ephemer
 }
 ```
 
-- `chat-primitives` (also `chat-primitives/primitives`) — pure types, sanitizers, builders, action parsers, and reducers
-- `chat-primitives/schemas/*` & `chat-primitives/fixtures/*` — official JSON Schemas and conformance vectors
+- `chat-primitives` (also `chat-primitives/primitives`): types, sanitizers, builders, action parsers and reducers
+- `chat-primitives/schemas/*` and `chat-primitives/fixtures/*`: JSON Schemas and conformance vectors
 
 ## Repo layout
 
-- `spec/`: transport-agnostic core spec and versioned primitive specs
+- `spec/`: core spec and versioned primitive specs
 - `schemas/`: JSON Schema Draft 2020-12 files
-- `fixtures/`: pure input-to-state conformance vectors
-- `src/`: zero-dependency TypeScript SDK (`"types": []`, zero `node:*`)
-- `tests/`: JSON Schema + SDK conformance runner (`npm test`)
+- `fixtures/`: input-to-state conformance vectors
+- `src/`: TypeScript package (`types: []`, no `node:*` imports)
+- `tests/`: JSON Schema and reducer conformance runner (`npm test`)
 
 ## Credits
 
