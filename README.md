@@ -9,8 +9,8 @@
   <a href="#why">Why</a> &nbsp;·&nbsp;
   <a href="#primitives">Primitives</a> &nbsp;·&nbsp;
   <a href="#how-the-repos-fit">How the repos fit</a> &nbsp;·&nbsp;
-  <a href="#sdk">SDK</a> &nbsp;·&nbsp;
   <a href="#repo-layout">Repo layout</a> &nbsp;·&nbsp;
+  <a href="#reference-implementation-typescript">Reference implementation</a> &nbsp;·&nbsp;
   <a href="#credits">Credits</a>
 </p>
 
@@ -24,13 +24,13 @@ Keeping the card formats separate from any chat transport means the same schemas
 
 ### Implemented (v1)
 
-| Primitive | What it is | How updates work | Spec |
+| Primitive | What it is | How it behaves | Spec |
 | --- | --- | --- | --- |
-| `ask` | Question or approval card with buttons or free text | Saved in chat history | [`spec/ask/v1.md`](spec/ask/v1.md) |
-| `assistant-task` | Progress card for a background job | Saved in chat history, with live progress updates while running | [`spec/assistant-task/v1.md`](spec/assistant-task/v1.md) |
-| `bot-config` | Live settings card the owner can edit | Saved in chat history; each edit creates a new version | [`spec/bot-config/v1.md`](spec/bot-config/v1.md) |
-| `presence` | "Thinking..."-style live status | Live only; disappears when done and is not saved in chat history | [`spec/presence/v1.md`](spec/presence/v1.md) |
-| `bot-avatar` | Animated avatar pack | Versioned asset; clients show the newest revision | [`spec/bot-avatar/v1.md`](spec/bot-avatar/v1.md) |
+| `ask` | Question or approval card with buttons or free text | Stays open until someone answers, dismisses it or it expires, then locks | [`spec/ask/v1.md`](spec/ask/v1.md) |
+| `assistant-task` | Progress card for a background job | Updates in place while running, then shows the final result | [`spec/assistant-task/v1.md`](spec/assistant-task/v1.md) |
+| `bot-config` | Live settings card the owner can edit | Stays open and updates in place whenever a setting changes | [`spec/bot-config/v1.md`](spec/bot-config/v1.md) |
+| `presence` | "Thinking..."-style live status | Live status, never saved; clears when the activity stops or times out | [`spec/presence/v1.md`](spec/presence/v1.md) |
+| `bot-avatar` | Animated avatar pack | Animates with the bot's status; a newer pack replaces the old one | [`spec/bot-avatar/v1.md`](spec/bot-avatar/v1.md) |
 
 Versioning (`v`, `seq`, `rev`), plain-text sanitization, delivery rules, authority models and size-degradation order are defined in [`spec/core.md`](spec/core.md)
 
@@ -57,7 +57,17 @@ minai                 a complete personal agent built on them
 - Personal agent: [minai](https://github.com/digues-me/minai)
 - Native iOS client: [Digues](https://github.com/digues-me/digues-ios)
 
-## SDK
+## Repo layout
+
+- `spec/`: core spec and versioned primitive specs
+- `schemas/`: JSON Schema Draft 2020-12 files
+- `fixtures/`: example inputs paired with the state they should produce, for testing your own implementation
+- `src/`: TypeScript reference implementation (optional)
+- `tests/`: JSON Schema and reducer conformance runner (`npm test`)
+
+## Reference implementation (TypeScript)
+
+Optional. The spec, schemas and fixtures are the contract. This package is one implementation of it, used by [webxdc-native](https://github.com/digues-me/webxdc-native), [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge) and [minai](https://github.com/digues-me/minai), and `npm test` runs the fixtures through it. [Digues](https://github.com/digues-me/digues-ios) implements the same spec in Swift
 
 ```json
 {
@@ -87,14 +97,6 @@ const state = reduceAskUpdates([
 
 - `chat-primitives`: types, text sanitizers, builders, action parsers and reducers
 - `chat-primitives/schemas/*` and `chat-primitives/fixtures/*`: JSON Schemas and test fixtures
-
-## Repo layout
-
-- `spec/`: core spec and versioned primitive specs
-- `schemas/`: JSON Schema Draft 2020-12 files
-- `fixtures/`: example inputs paired with the state they should produce, for testing your own implementation
-- `src/`: zero-dependency TypeScript package
-- `tests/`: JSON Schema and reducer conformance runner (`npm test`)
 
 ## Credits
 

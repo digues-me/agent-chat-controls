@@ -2,7 +2,7 @@
   "name": "chat-primitives",
   "version": "0.3.0",
   "type": "module",
-  "description": "Transport-agnostic interactive chat primitives (specs, JSON Schemas, conformance fixtures, and zero-dependency TypeScript SDK)",
+  "description": "Transport-agnostic interactive chat primitives (specs, JSON Schemas, conformance fixtures, and TypeScript reference implementation)",
   "license": "MIT",
   "engines": {
     "node": ">=22.18.0"
