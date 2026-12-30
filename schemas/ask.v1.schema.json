@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/digues-me/chat-primitives/schemas/ask.v1.schema.json",
-  "title": "chat-primitives ask v1 payload",
+  "$id": "https://github.com/digues-me/agent-chat-controls/schemas/ask.v1.schema.json",
+  "title": "agent-chat-controls ask v1 payload",
   "oneOf": [
     { "$ref": "#/$defs/singleSnapshot" },
     { "$ref": "#/$defs/batchSnapshot" },

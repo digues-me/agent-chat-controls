@@ -1,8 +1,8 @@
-<h1 align="center">chat-primitives</h1>
+<h1 align="center">agent-chat-controls</h1>
 
 <p align="center">
-  <strong>Shared formats for interactive bot cards in chat apps</strong><br>
-  Questions, approvals, task progress, bot settings, live status and animated avatars, defined once as JSON Schemas with reference reducers and test fixtures
+  <strong>Open, transport-agnostic spec for how AI agents ask, report and hand control to a human in chat</strong><br>
+  Questions, approvals, task progress, agent settings, live status and animated avatars, defined once as JSON Schemas with reference reducers and test fixtures
 </p>
 
 <p align="center">
@@ -46,8 +46,8 @@ Versioning (`v`, `seq`, `rev`), plain-text sanitization, delivery rules, authori
 ## How the repos fit
 
 ```text
-chat-primitives       what an interactive card contains and how its state changes, for any chat app
-webxdc-native         how those cards travel over Delta Chat, as webxdc (.xdc) messages
+agent-chat-controls   how an agent asks, reports and hands control to a human, for any chat app
+webxdc-native         how those controls travel over Delta Chat, as webxdc (.xdc) messages
 webxdc-native-bridge  a CLI and MCP server so an agent you already use can send them
 minai                 a complete personal agent built on them
 ```
@@ -72,13 +72,13 @@ Optional. The spec, schemas and fixtures are the contract. This package is one i
 ```json
 {
   "dependencies": {
-    "chat-primitives": "github:digues-me/chat-primitives#v0.3.0"
+    "agent-chat-controls": "github:digues-me/agent-chat-controls#v0.4.0"
   }
 }
 ```
 
 ```ts
-import { reduceAskUpdates } from "chat-primitives";
+import { reduceAskUpdates } from "agent-chat-controls";
 
 const state = reduceAskUpdates([
   {
@@ -95,8 +95,8 @@ const state = reduceAskUpdates([
 // state.pendingAction -> { action: "answer", options: ["yes"] }
 ```
 
-- `chat-primitives`: types, text sanitizers, builders, action parsers and reducers
-- `chat-primitives/schemas/*` and `chat-primitives/fixtures/*`: JSON Schemas and test fixtures
+- `agent-chat-controls`: types, text sanitizers, builders, action parsers and reducers
+- `agent-chat-controls/schemas/*` and `agent-chat-controls/fixtures/*`: JSON Schemas and test fixtures
 
 ## Credits
 
