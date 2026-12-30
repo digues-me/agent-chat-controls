@@ -1,12 +1,14 @@
-# Agent Guidelines for webxdc-native
+# Agent Guidelines for chat-primitives (formerly webxdc-native)
 
-## Ecosystem parity (mandatory)
-- `webxdc-native` is the source of truth for the protocol specs, JSON Schemas, conformance fixtures, and reference `.xdc` fallbacks.
-- Whenever you add or change a stable `webxdc-native` type (`ask`, `presence`, `bot-avatar`, `bot-config`), its schema, its fixtures, or its reference `index.html`/`reduce.js`/`.xdc` packs, always check and track parity across **all three** downstream repos:
-  - `/Volumes/development/projects/digues` (native iOS client)
-  - `/Volumes/development/projects/minai` (self-hosted personal bot)
-  - `/Volumes/development/projects/webxdc-native-bridge` (local CLI/MCP/hooks bridge for external agents — including `vendor/` fallbacks, fixtures, `UPSTREAM.md`, CLI, MCP, and `SKILL.md`)
-- Never update `webxdc-native` + `minai` + `digues` while skipping `webxdc-native-bridge`. If a change is intentionally bot-only, document that explicitly; otherwise update the bridge in the same effort or flag it as a required follow-up.
+## Architecture & Ecosystem parity (mandatory)
+- This repo is the single source of truth for:
+  1. **Transport-agnostic primitives**: `spec/primitives/`, `schemas/primitives/`, `fixtures/primitives/`, and `src/primitives/` (zero `node:*`, zero `webxdc`, compile-time enforced by `tsconfig.primitives.json` with `"types": []`).
+  2. **WebXDC / Delta Chat transport binding (`webxdc-native`)**: `spec/bindings/webxdc/`, `schemas/bindings/webxdc/`, `fixtures/bindings/webxdc/`, `packs/` (canonical `.xdc` packs with SHA-256 lock on `packs/presence-v1.presence.xdc`), `reference/`, and `src/webxdc/`.
+- Whenever you change a stable primitive (`ask`, `presence`, `bot-avatar`, `bot-config`, `assistant-task`), update specs, schemas, fixtures, and the TypeScript SDK in this repo first, bump the release tag (`v0.x.y`), and update downstream consumers:
+  - `/Volumes/development/projects/webxdc-native-bridge` (consumes `chat-primitives` via git tag; no `vendor/` tree)
+  - `/Volumes/development/projects/minai` (consumes `chat-primitives` via git tag; no `vendor/` tree; deploy with `./scripts/deploy-vm.sh --install` when dependency changes)
+  - `/Volumes/development/projects/digues` (native iOS client — keep Swift reducers in parity with `fixtures/primitives/`)
 
 ## Verification
-- After changing any spec, reducer, or fixture, run `node tests/conformance.mjs` and rebuild affected packs with `./scripts/pack-*.sh`.
+- Always run `npm run typecheck && npm run build && npm test` (which runs `tests/conformance.mjs` with JSON Schema validation + `packs/presence-v1.presence.xdc` SHA-256 lock + `tests/sdk.test.ts` boundary & parity checks).
+- Never silently rebuild `packs/presence-v1.presence.xdc`: changing its bytes rotates Iroh gossip topics on live chats.

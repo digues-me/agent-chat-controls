@@ -28,6 +28,7 @@ export type BotConfigRoutineScheduleSpec =
       readonly days: "all" | "weekdays";
       readonly hour: number;
       readonly minute: number;
+      readonly times?: { readonly hour: number; readonly minute: number }[];
       readonly tz: string;
     };
 
@@ -173,14 +174,43 @@ export function validateRoutineScheduleSpec(raw: unknown): BotConfigRoutineSched
   }
   if (raw.kind === "daily") {
     if (raw.days !== "all" && raw.days !== "weekdays") return null;
+    const tz = sanitizeBotConfigText(raw.tz, { min: 1, max: 64 });
+    if (!tz) return null;
+    if (raw.times !== undefined) {
+      if (!Array.isArray(raw.times) || raw.times.length < 1 || raw.times.length > 6) return null;
+      const seen = new Set<string>();
+      const normalized: Array<{ hour: number; minute: number }> = [];
+      for (const item of raw.times) {
+        if (!isPlainObject(item)) return null;
+        if (typeof item.hour !== "number" || !Number.isInteger(item.hour) || item.hour < 0 || item.hour > 23) {
+          return null;
+        }
+        if (typeof item.minute !== "number" || !Number.isInteger(item.minute) || item.minute < 0 || item.minute > 59) {
+          return null;
+        }
+        const key = `${item.hour}:${item.minute}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          normalized.push({ hour: item.hour, minute: item.minute });
+        }
+      }
+      normalized.sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
+      const first = normalized[0]!;
+      return {
+        kind: "daily",
+        days: raw.days,
+        hour: first.hour,
+        minute: first.minute,
+        ...(normalized.length > 1 ? { times: normalized } : {}),
+        tz,
+      };
+    }
     if (typeof raw.hour !== "number" || !Number.isInteger(raw.hour) || raw.hour < 0 || raw.hour > 23) {
       return null;
     }
     if (typeof raw.minute !== "number" || !Number.isInteger(raw.minute) || raw.minute < 0 || raw.minute > 59) {
       return null;
     }
-    const tz = sanitizeBotConfigText(raw.tz, { min: 1, max: 64 });
-    if (!tz) return null;
     return { kind: "daily", days: raw.days, hour: raw.hour, minute: raw.minute, tz };
   }
   return null;
