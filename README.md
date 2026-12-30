@@ -18,8 +18,6 @@
 
 A bot that asks a question, waits for approval or reports progress needs the same few things in every chat app: a message format, rules for how answers change the state, and limits on what a client renders. This repo defines those once, so any chat app can implement them and get the same results
 
-It has no runtime dependencies and doesn't use Node.js built-ins. How cards are packaged and sent over Delta Chat lives in [webxdc-native](https://github.com/digues-me/webxdc-native)
-
 ## Primitives
 
 ### Implemented (v1)
