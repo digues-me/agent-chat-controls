@@ -33,30 +33,30 @@ A small `native.json` at the root of the `.xdc` zip declares a versioned `type`.
 
 ## Types and support matrix
 
-Core envelope, `native.json` rules, trust boundaries, text sanitization and `webxdc_realtime` framing live in [`spec/core.md`](spec/core.md)
+Core primitive rules (state versioning, sanitization, authority, channels, degradation) live in [`spec/primitives/core.md`](spec/primitives/core.md); the WebXDC / Delta Chat transport binding (`native.json`, `.xdc`, 8 KB envelopes, `webxdc_realtime` framing, trust boundaries) lives in [`spec/bindings/webxdc/core.md`](spec/bindings/webxdc/core.md)
 
 ### Implemented today
 
 | Type | Version | Spec & fixtures | Detection in Digues | Fallback in Parla / Delta Chat | Bridge / minai | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ask` | 1 | implemented (`v0.1`, schema + 11 fixtures) | `native.json` (native inline) | Interactive `index.html` | Both | [`spec/types/ask/v1.md`](spec/types/ask/v1.md) |
-| `presence` | 1 | implemented (`v0.1`, schema + 4 fixtures, `webxdc_realtime`) | `native.json` (receive-only, native header) | Limited `index.html` (human states only) | Both | [`spec/types/presence/v1.md`](spec/types/presence/v1.md) |
-| `bot-avatar` | 1 | implemented (`v0.1`, schema + 3 fixtures) | `native.json` (native animated header) | Static poster (`selfavatar` synced) | Both | [`spec/types/bot-avatar/v1.md`](spec/types/bot-avatar/v1.md) |
-| `bot-config` | 1 | implemented (`v0.1`, schema + 3 fixtures) | `native.json` (native card + settings sheet) | Interactive `index.html` | minai | [`spec/types/bot-config/v1.md`](spec/types/bot-config/v1.md) |
-| `poll` | 1 | shipped (schema) | Legacy `source_code_url` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/poll/v1.md`](spec/types/poll/v1.md) |
-| `sticker-pack` | 1 | shipped (schema) | Legacy `*.stickers.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/sticker-pack/v1.md`](spec/types/sticker-pack/v1.md) |
-| `sticker-catalog` | 1 | shipped (schema) | Legacy `*.catalog.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/types/sticker-catalog/v1.md`](spec/types/sticker-catalog/v1.md) |
+| `ask` | 1 | implemented (`v0.1`, schema + 12 fixtures) | `native.json` (native inline) | Interactive `index.html` | Both | [`spec/primitives/ask/v1.md`](spec/primitives/ask/v1.md) |
+| `presence` | 1 | implemented (`v0.1`, schema + 4 primitive + 1 binding fixture, `webxdc_realtime`) | `native.json` (receive-only, native header) | Limited `index.html` (human states only) | Both | [`spec/primitives/presence/v1.md`](spec/primitives/presence/v1.md) |
+| `bot-avatar` | 1 | implemented (`v0.1`, schema + 1 primitive + 3 archive binding fixtures) | `native.json` (native animated header) | Static poster (`selfavatar` synced) | Both | [`spec/primitives/bot-avatar/v1.md`](spec/primitives/bot-avatar/v1.md) |
+| `bot-config` | 1 | implemented (`v0.1`, schema + 4 fixtures) | `native.json` (native card + settings sheet) | Interactive `index.html` | Both | [`spec/primitives/bot-config/v1.md`](spec/primitives/bot-config/v1.md) |
+| `assistant-task` | 1 | implemented (`v0.1`, schema + 3 fixtures) | `native.json` (native inline + ticks) | Interactive `index.html` | Both | [`spec/primitives/assistant-task/v1.md`](spec/primitives/assistant-task/v1.md) |
+| `poll` | 1 | shipped (schema) | Legacy `source_code_url` (`native.json` planned) | Interactive `index.html` | — | [`spec/primitives/poll/v1.md`](spec/primitives/poll/v1.md) |
+| `sticker-pack` | 1 | shipped (schema) | Legacy `*.stickers.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/primitives/sticker-pack/v1.md`](spec/primitives/sticker-pack/v1.md) |
+| `sticker-catalog` | 1 | shipped (schema) | Legacy `*.catalog.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/primitives/sticker-catalog/v1.md`](spec/primitives/sticker-catalog/v1.md) |
 
 ### Design proposals (spec drafts, not yet implemented)
 
 | Type | Version | Transport / notes | Spec |
 | --- | --- | --- | --- |
-| `assistant-task` | 1 | status updates + optional `webxdc_realtime` ticks | [`spec/types/assistant-task/v1.md`](spec/types/assistant-task/v1.md) |
-| `form` | 1 | status updates | [`spec/types/form/v1.md`](spec/types/form/v1.md) |
-| `secret` | 1 | sealed X25519 handoff (native-only entry) | [`spec/types/secret/v1.md`](spec/types/secret/v1.md) |
-| `screen` | 1 | `webxdc_realtime` + WebRTC (native-only viewer) | [`spec/types/screen/v1.md`](spec/types/screen/v1.md) |
-| `terminal` | 1 | `webxdc_realtime` PTY stream (native-only viewer) | [`spec/types/terminal/v1.md`](spec/types/terminal/v1.md) |
-| `html` | 1 | static sandboxed `card.html` snapshot | [`spec/types/html/v1.md`](spec/types/html/v1.md) |
+| `form` | 1 | durable ordered updates | [`spec/primitives/form/v1.md`](spec/primitives/form/v1.md) |
+| `secret` | 1 | sealed X25519 handoff (native-only entry) | [`spec/primitives/secret/v1.md`](spec/primitives/secret/v1.md) |
+| `screen` | 1 | ephemeral channel + WebRTC (native-only viewer) | [`spec/primitives/screen/v1.md`](spec/primitives/screen/v1.md) |
+| `terminal` | 1 | ephemeral PTY stream (native-only viewer) | [`spec/primitives/terminal/v1.md`](spec/primitives/terminal/v1.md) |
+| `html` | 1 | static sandboxed `card.html` snapshot | [`spec/primitives/html/v1.md`](spec/primitives/html/v1.md) |
 
 ## Planned next
 
@@ -73,13 +73,15 @@ If you are building a custom Delta Chat bot, channel plugin or client directly a
 
 ## Repo layout
 
-- `spec/`: core spec and versioned types
-- `schemas/`: JSON Schema files
-- `fixtures/`: shared conformance vectors (updates → expected state)
+- `spec/primitives/`: transport-agnostic core spec and versioned primitive specs
+- `spec/bindings/webxdc/`: WebXDC / Delta Chat transport binding spec
+- `schemas/primitives/` & `schemas/bindings/webxdc/`: JSON Schema files
+- `fixtures/primitives/` & `fixtures/bindings/webxdc/`: shared conformance vectors
+- `packs/`: canonical pinned `.xdc` packs (`presence-v1.presence.xdc`)
 - `reference/`: zero-dependency HTML/JS fallbacks
 - `docs/`: protocol implementation guides
 - `examples/`: minimal Python and TypeScript bot helpers
-- `scripts/`: packaging helpers (`pack-ask-v1.sh`, `pack-presence-v1.sh`)
+- `scripts/`: packaging helpers (`pack-ask-v1.sh`, `pack-presence-v1.sh`, `pack-bot-config-v1.sh`, `pack-assistant-task-v1.sh`)
 - `tests/`: conformance test runner (`node tests/conformance.mjs`)
 
 ## Credits

@@ -1,0 +1,18 @@
+{
+  "name": "webxdc-native v1 manifest validation vectors",
+  "valid": [
+    { "schema": 1, "type": "ask", "version": 1 },
+    { "schema": 1, "type": "presence", "version": 1 },
+    { "schema": 1, "type": "bot-avatar", "version": 1 },
+    { "schema": 1, "type": "bot-config", "version": 1 },
+    { "schema": 1, "type": "assistant-task", "version": 1 },
+    { "schema": 1, "type": "ask", "version": 1, "signer_pk": "deadbeef" }
+  ],
+  "invalid": [
+    { "schema": 2, "type": "ask", "version": 1 },
+    { "schema": 1, "type": "Ask", "version": 1 },
+    { "schema": 1, "type": "bad_type", "version": 1 },
+    { "schema": 1, "type": "ask", "version": 0 },
+    { "schema": 1, "type": "ask" }
+  ]
+}
