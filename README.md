@@ -35,6 +35,44 @@ Each chat app draws the controls its own way; this specification defines the mes
 | `screen` | Live screen sharing | [`screen/v1.md`](spec/screen/v1.md) |
 | `terminal` | Live shared terminal | [`terminal/v1.md`](spec/terminal/v1.md) |
 
+## Examples
+
+### `ask`: approvals, multi-select and multi-question batches
+
+One control covers single approvals (with optional Always allow), multi-select checklists with free text, and batches of 2 to 4 questions answered together
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/examples-ask-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/examples-ask-light.svg">
+    <img src="assets/examples-ask-light.svg" width="820" alt="Three ask v1 examples: tool approval with Always allow and Deny, multi-select checklist with free-text input, and a 3-question batch card">
+  </picture>
+</p>
+
+### `assistant-task` and `bot-config`
+
+Track background jobs from running steps to a locked summary, or give the owner a live control panel for settings, documents, routines, permissions and commands
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/examples-task-config-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/examples-task-config-light.svg">
+    <img src="assets/examples-task-config-light.svg" width="820" alt="Examples of assistant-task lifecycle (running with live steps and finished with summary) and full bot-config panel (settings, documents, routines, permissions and commands)">
+  </picture>
+</p>
+
+### `presence` and `bot-avatar`
+
+Live status indicators never enter chat history and drive the bot's animated avatar states
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/examples-presence-avatar-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/examples-presence-avatar-light.svg">
+    <img src="assets/examples-presence-avatar-light.svg" width="820" alt="Examples of presence v1 bot and human states and bot-avatar v1 state strip with idle, thinking, searching, done and error">
+  </picture>
+</p>
+
 ## How it works
 
 Suppose an agent drafts an email and asks permission to send it
