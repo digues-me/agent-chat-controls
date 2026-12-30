@@ -22,13 +22,13 @@ A bot that asks a question, waits for approval or reports progress needs the sam
 
 ### Implemented (v1)
 
-| Primitive | What it is | Delivery | Spec |
-| --- | --- | --- | --- |
-| `ask` | Question or approval card with buttons or free text | Saved, in order | [`spec/ask/v1.md`](spec/ask/v1.md) |
-| `assistant-task` | Progress card for a background job | Saved checkpoints, plus live ticks that may be dropped | [`spec/assistant-task/v1.md`](spec/assistant-task/v1.md) |
-| `bot-config` | Live settings card the owner can edit | Saved, in order | [`spec/bot-config/v1.md`](spec/bot-config/v1.md) |
-| `presence` | "Thinking..."-style live status | Live only, may be dropped, never replayed | [`spec/presence/v1.md`](spec/presence/v1.md) |
-| `bot-avatar` | Animated avatar pack | Versioned file, newest `rev` wins | [`spec/bot-avatar/v1.md`](spec/bot-avatar/v1.md) |
+| Primitive | What it is | Spec |
+| --- | --- | --- |
+| `ask` | Question or approval card with buttons or free text | [`spec/ask/v1.md`](spec/ask/v1.md) |
+| `assistant-task` | Progress card for a background job | [`spec/assistant-task/v1.md`](spec/assistant-task/v1.md) |
+| `bot-config` | Live settings card the owner can edit | [`spec/bot-config/v1.md`](spec/bot-config/v1.md) |
+| `presence` | "Thinking..."-style live status | [`spec/presence/v1.md`](spec/presence/v1.md) |
+| `bot-avatar` | Animated avatar pack | [`spec/bot-avatar/v1.md`](spec/bot-avatar/v1.md) |
 
 Versioning (`v`, `seq`, `rev`), plain-text sanitization, delivery rules, authority models and size-degradation order are defined in [`spec/core.md`](spec/core.md)
 
