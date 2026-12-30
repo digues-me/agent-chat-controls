@@ -18,6 +18,8 @@
 
 A bot that asks a question, waits for approval or reports progress needs the same few things in every chat app: a message format, rules for how answers change the state, and limits on what a client renders. This repo defines those once, so any chat app can implement them and get the same results
 
+Keeping the card formats separate from any chat transport means the same schemas, reducers and test cases work whether messages travel over Delta Chat, Matrix, Slack or plain HTTP
+
 ## Primitives
 
 ### Implemented (v1)
