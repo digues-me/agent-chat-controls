@@ -22,19 +22,19 @@ export type AskKind = "question" | "approval";
 export type AskSelection = "single" | "multiple";
 export type AskOptionStyle = "default" | "primary" | "destructive";
 
-export interface AskOption {
+export type AskOption = {
   id: string;
   label: string;
   description?: string;
   style: AskOptionStyle;
-}
+};
 
-export interface AskAnswer {
+export type AskAnswer = {
   options: string[];
   text?: string;
-}
+};
 
-export interface AskBatchQuestion {
+export type AskBatchQuestion = {
   id: string;
   title?: string;
   prompt: string;
@@ -42,15 +42,15 @@ export interface AskBatchQuestion {
   selection: AskSelection;
   options: AskOption[];
   allowFreeText: boolean;
-}
+};
 
-export interface AskBatchAnswer {
+export type AskBatchAnswer = {
   id: string;
   options: string[];
   text?: string;
-}
+};
 
-export interface AskSnapshot {
+export type AskSnapshot = {
   v: 1;
   seq: number;
   state: AskState;
@@ -64,15 +64,15 @@ export interface AskSnapshot {
   answer?: AskAnswer;
   questions?: AskBatchQuestion[];
   answers?: AskBatchAnswer[];
-}
+};
 
-export interface AskAction {
+export type AskAction = {
   action: "answer" | "dismiss";
   options?: string[];
   text?: string;
   seq?: number;
   answers?: AskBatchAnswer[];
-}
+};
 
 export interface AskReducedState {
   snapshot: AskSnapshot | null;
@@ -447,7 +447,7 @@ function pendingActionToPayload(pending: AskAction): Record<string, unknown> {
   return out;
 }
 
-export function reduceAskUpdates(updates: ReadonlyArray<{ payload?: unknown }>): AskReducedState {
+export function reduceAskUpdates(updates: ReadonlyArray<unknown>): AskReducedState {
   let snapshot: AskSnapshot | null = null;
   let pendingAction: AskAction | null = null;
 
