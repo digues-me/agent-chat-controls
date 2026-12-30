@@ -5,6 +5,5 @@ export * from "./bot-avatar.ts";
 export * from "./bot-config.ts";
 export * from "./assistant-task.ts";
 export * from "./secret.ts";
-export * from "./screen.ts";
 export * from "./form.ts";
 export * from "./terminal.ts";

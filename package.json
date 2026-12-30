@@ -1,6 +1,6 @@
 {
   "name": "agent-chat-controls",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "Open, transport-agnostic spec for how AI agents ask, report and hand control to a human in chat (specs, JSON Schemas, fixtures and TypeScript reference implementation)",
   "license": "MIT",

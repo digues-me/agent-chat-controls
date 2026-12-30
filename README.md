@@ -26,14 +26,14 @@ Each chat app draws the controls its own way; this specification defines the mes
 | `presence` | "Thinking..."-style live status | Live status, never saved; clears when the activity stops or times out | [`presence/v1.md`](spec/presence/v1.md) | [`presence.v1`](schemas/presence.v1.schema.json) |
 | `bot-avatar` | Animated avatar pack | Animates with the bot's status; a newer pack replaces the old one | [`bot-avatar/v1.md`](spec/bot-avatar/v1.md) | [`bot-avatar.v1`](schemas/bot-avatar.v1.schema.json) |
 | `secret` | Private sealed secret entry card | Encrypts fields to a single-use key; locks and collapses once received | [`secret/v1.md`](spec/secret/v1.md) | [`secret.v1`](schemas/secret.v1.schema.json) |
-| `screen` | Live browser or desktop view and control | Streams live view and hands control for CAPTCHAs, logins, or 2FA; returns to watching on hand-back | [`screen/v1.md`](spec/screen/v1.md) | [`screen.v1`](schemas/screen.v1.schema.json) |
+| `form` | Structured multi-field form | Validates fields, keeps state in place, and locks on submit or dismiss | [`form/v1.md`](spec/form/v1.md) | [`form.v1`](schemas/form.v1.schema.json) |
+| `terminal` | Live shared terminal | Metadata-only bubble with full-screen terminal view and optional control | [`terminal/v1.md`](spec/terminal/v1.md) | [`terminal.v1`](schemas/terminal.v1.schema.json) |
 
 ### Proposals (drafts)
 
 | Control | What it is | Spec |
 | --- | --- | --- |
-| `form` | Structured multi-field form | [`form/v1.md`](spec/form/v1.md) |
-| `terminal` | Live shared terminal | [`terminal/v1.md`](spec/terminal/v1.md) |
+| `screen` | Live screen sharing | [`screen/v1.md`](spec/screen/v1.md) |
 
 ## Examples
 

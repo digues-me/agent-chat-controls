@@ -9,14 +9,11 @@ import {
   parseBotConfigSnapshot,
   parseFormSnapshot,
   parsePresenceEvent,
-  parseScreenInputEvent,
-  parseScreenRealtimeEvent,
   parseTerminalRealtimeEvent,
   reduceAskUpdates,
   reduceAssistantTaskUpdates,
   reduceBotConfigUpdates,
   reduceFormUpdates,
-  reduceScreenUpdates,
   reduceSecretUpdates,
   reduceTerminalUpdates,
   selectActiveBotAvatar,
@@ -62,7 +59,6 @@ assert.ok(validateSchema(schemas.get("presence.v1.schema.json"), { v: 1, t: "pre
 assert.ok(validateSchema(schemas.get("bot-config.v1.schema.json"), { v: 1, seq: 2, state: "open", title: "X", commands: [{ name: "/bad-slash" }] }).length > 0);
 assert.ok(validateSchema(schemas.get("assistant-task.v1.schema.json"), { v: 1, seq: 1, state: "running", title: "X", unknownExtra: true }).length > 0);
 assert.ok(validateSchema(schemas.get("secret.v1.schema.json"), { v: 1, seq: 1, state: "open", prompt: "X" }).length > 0);
-assert.ok(validateSchema(schemas.get("screen.v1.schema.json"), { v: 1, seq: 1, state: "active", mode: "view" }).length > 0);
 assert.ok(validateSchema(schemas.get("form.v1.schema.json"), { v: 1, seq: 1, state: "open", fields: [] }).length > 0);
 assert.ok(validateSchema(schemas.get("terminal.v1.schema.json"), { v: 1, seq: 1, state: "active", mode: "view", transport: "iroh" }).length > 0);
 console.log("PASS  JSON Schema validator negative & unsupported-keyword guards");
@@ -247,66 +243,7 @@ let passed = 0;
   assert.equal(validateSecretPlaintextValues(multi, { email: "a@b.com", password: "pw", extra: "1" }).ok, false);
 }
 
-// 9. screen v1 fixtures + ephemeral event/input validation
-{
-  const screenSchema = schemas.get("screen.v1.schema.json");
-  const dir = path.join(root, "fixtures/screen/v1");
-  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
-    const f = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
-    let prev = reduceScreenUpdates([]);
-    for (let i = 0; i < f.updates.length; i += 1) {
-      const next = reduceScreenUpdates(f.updates.slice(0, i + 1));
-      if (JSON.stringify(next) !== JSON.stringify(prev)) {
-        assertMatchesSchema(screenSchema, f.updates[i].payload, `screen/v1/${file} updates[${i}]`);
-      }
-      prev = next;
-    }
-    const actual = reduceScreenUpdates(f.updates);
-    assert.deepEqual(actual, f.expected, `Fixture failed: screen/v1/${file}`);
-    if (actual.snapshot) {
-      assertMatchesSchema(screenSchema, actual.snapshot, `screen/v1/${file} expected.snapshot`);
-    }
-    console.log(`PASS  screen/v1/${file}: ${f.name}`);
-    passed += 1;
-  }
-
-  assert.deepEqual(
-    parseScreenRealtimeEvent({ t: "hello", v: 1, caps: ["webrtc", "jpeg"], maxW: 1280, maxH: 800 }),
-    { t: "hello", v: 1, caps: ["webrtc", "jpeg"], maxW: 1280, maxH: 800 },
-  );
-  assert.deepEqual(
-    parseScreenRealtimeEvent({
-      t: "meta",
-      gen: 2,
-      w: 1280,
-      h: 800,
-      origin: "github.com",
-      focus: { x: 0.2, y: 0.4, w: 0.3, h: 0.06 },
-    }),
-    {
-      t: "meta",
-      gen: 2,
-      w: 1280,
-      h: 800,
-      origin: "github.com",
-      focus: { x: 0.2, y: 0.4, w: 0.3, h: 0.06 },
-    },
-  );
-  assert.equal(parseScreenRealtimeEvent({ t: "hello", v: 1, caps: [] }), null);
-  assert.deepEqual(
-    parseScreenInputEvent({ t: "click", x: 0.42, y: 0.61, button: "left", count: 1, gen: 2, id: 7 }),
-    { t: "click", x: 0.42, y: 0.61, button: "left", count: 1, gen: 2, id: 7 },
-  );
-  assert.equal(parseScreenInputEvent({ t: "click", x: 1.2, y: 0.5, button: "left", count: 1 }), null);
-  assert.deepEqual(
-    parseScreenInputEvent({ t: "key", k: "Enter", mods: ["ctrl"], id: 8 }),
-    { t: "key", k: "Enter", mods: ["ctrl"], phase: "press", id: 8 },
-  );
-  assert.equal(parseScreenInputEvent({ t: "text", s: "" }), null);
-  assert.deepEqual(parseScreenInputEvent({ t: "resetInput" }), { t: "resetInput" });
-}
-
-// 10. form v1 fixtures
+// 9. form v1 fixtures
 {
   const formSchema = schemas.get("form.v1.schema.json");
   const dir = path.join(root, "fixtures/form/v1");
