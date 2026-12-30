@@ -1,110 +1,81 @@
 <h1 align="center">chat-primitives</h1>
 
 <p align="center">
-  <strong>Transport-agnostic interactive chat primitives and bot cards</strong><br>
-  Questions, approvals, background tasks, live bot settings, presence, animated avatars, polls and sticker packs — with <a href="spec/bindings/webxdc/core.md"><code>webxdc-native</code></a> as the first transport binding (native in <a href="https://github.com/digues-me/digues-ios">Digues</a>, automatic <code>index.html</code> fallback in <a href="https://github.com/trufae/parla">Parla</a> and <a href="https://delta.chat">Delta Chat</a>)
+  <strong>Transport-agnostic interactive primitives for human–agent chat</strong><br>
+  Questions, approvals, background tasks, live bot settings, presence and animated avatar descriptors — pure schemas, reducers, conformance fixtures, and a zero-dependency TypeScript SDK
 </p>
 
 <p align="center">
-  <sub>Spec v1 &nbsp;·&nbsp; JSON Schema &nbsp;·&nbsp; Conformance Fixtures &nbsp;·&nbsp; TypeScript SDK &nbsp;·&nbsp; MIT</sub>
+  <sub>Spec v1 &nbsp;·&nbsp; JSON Schema &nbsp;·&nbsp; Conformance Fixtures &nbsp;·&nbsp; Zero-Dependency TS SDK &nbsp;·&nbsp; MIT</sub>
 </p>
 
 <p align="center">
   <a href="#why">Why</a> &nbsp;·&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
-  <a href="#types-and-support-matrix">Types</a> &nbsp;·&nbsp;
+  <a href="#primitives">Primitives</a> &nbsp;·&nbsp;
+  <a href="#transport-bindings">Transport bindings</a> &nbsp;·&nbsp;
   <a href="#typescript-sdk">SDK</a> &nbsp;·&nbsp;
   <a href="#repo-layout">Repo layout</a> &nbsp;·&nbsp;
   <a href="#credits">Credits</a>
 </p>
 
-This repo is the single source of truth for the **chat-primitives** protocol: transport-agnostic specs, JSON Schemas, conformance fixtures, the **WebXDC / Delta Chat transport binding (`webxdc-native`)**, canonical `.xdc` fallback packs, and a shared TypeScript SDK.
-
-- **Want to connect an existing AI agent (Claude Code, Codex, Hermes, OpenClaw) to Delta Chat?** Use [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge)
-- **Want a complete self-hosted personal AI agent over Delta Chat?** Use [minai](https://github.com/digues-me/minai)
-
 ## Why
 
-Interactive chat elements (questions, tool approvals, background task progress, bot settings, live activity, polls, sticker packs) have clean, portable state machines that should not be coupled to a single messaging transport.
+Interactive chat elements (questions, tool approvals, background task progress, bot settings, live activity) have small, portable state machines that should not be coupled to any messaging transport.
 
-`chat-primitives` separates the **primitive contract** (schemas, pure reducers, sanitization, authority models, conformance fixtures) from **transport bindings** (how payloads are packaged, framed, and verified on a specific network).
+`chat-primitives` defines **only the transport-agnostic layer**: versioned JSON Schemas, pure reducers, plain-text sanitization, authority models, and conformance fixtures. There are no transport envelopes, no ZIP archives, no HTML fallbacks, and zero Node.js dependencies (`"types": []`, 100% browser- and edge-safe).
 
-The first transport binding, **`webxdc-native`** (formerly the name of this repository), carries these primitives over standard [WebXDC](https://webxdc.org) attachments and status updates without modifying the Delta Chat core: a tiny `native.json` at the zip root declares `(type, version)` so native clients render inline bubbles while every other client falls back to `index.html`.
+## Primitives
 
-## Architecture
+Core versioning (`v`, `seq`, `rev`), plain-text sanitization, durable vs ephemeral channels, authority models, and degradation rules live in [`spec/core.md`](spec/core.md).
 
-1. **Primitives (`spec/primitives/`, `schemas/primitives/`, `fixtures/primitives/`, `src/primitives/`)**
-   - 100% transport-agnostic and browser-safe (zero `node:*` imports, compile-time enforced via `tsconfig.primitives.json` with `"types": []`).
-   - Defines versioned payloads (`v`, `seq`, `rev`), pure reducers, plain-text sanitization, durable vs ephemeral channel semantics, authority models, and degradation orders.
-2. **Transport bindings (`spec/bindings/webxdc/`, `schemas/bindings/webxdc/`, `fixtures/bindings/webxdc/`, `packs/`, `src/webxdc/`)**
-   - Maps primitives onto WebXDC / Delta Chat: `.xdc` packaging, `native.json`, `index.html` fallbacks, 8,192-byte status-update fitting, 21-byte `webxdc_realtime` (Iroh) framing, non-rotating anchor rules, Delta Chat trust boundaries, `bot-avatar` ZIP validation, and legacy detection.
-   - Additional transports (HTTP/WebSocket, Matrix, Nostr, local IPC) can add a new binding under `bindings/` without touching any primitive spec or reducer.
+### Implemented (v1)
 
-## Types and support matrix
-
-Core primitive rules live in [`spec/primitives/core.md`](spec/primitives/core.md); the WebXDC / Delta Chat transport binding lives in [`spec/bindings/webxdc/core.md`](spec/bindings/webxdc/core.md).
-
-### Implemented today
-
-| Type | Version | Spec & fixtures | Detection in Digues | Fallback in Parla / Delta Chat | Bridge / minai | Spec |
-| --- | --- | --- | --- | --- | --- | --- |
-| `ask` | 1 | implemented (`v0.2`, schema + 12 fixtures) | `native.json` (native inline) | Interactive `index.html` | Both | [`spec/primitives/ask/v1.md`](spec/primitives/ask/v1.md) |
-| `presence` | 1 | implemented (`v0.2`, schema + 4 primitive + 1 binding fixture) | `native.json` (receive-only, native header) | Limited `index.html` (human states only) | Both | [`spec/primitives/presence/v1.md`](spec/primitives/presence/v1.md) |
-| `bot-avatar` | 1 | implemented (`v0.2`, schema + 1 primitive + 3 archive binding fixtures) | `native.json` (native animated header) | Static poster (`selfavatar` synced) | Both | [`spec/primitives/bot-avatar/v1.md`](spec/primitives/bot-avatar/v1.md) |
-| `bot-config` | 1 | implemented (`v0.2`, schema + 4 fixtures) | `native.json` (native card + settings sheet) | Interactive `index.html` | Both | [`spec/primitives/bot-config/v1.md`](spec/primitives/bot-config/v1.md) |
-| `assistant-task` | 1 | implemented (`v0.2`, schema + 3 fixtures) | `native.json` (native inline + ticks) | Interactive `index.html` | Both | [`spec/primitives/assistant-task/v1.md`](spec/primitives/assistant-task/v1.md) |
-| `poll` | 1 | shipped (schema) | Legacy `source_code_url` (`native.json` planned) | Interactive `index.html` | — | [`spec/primitives/poll/v1.md`](spec/primitives/poll/v1.md) |
-| `sticker-pack` | 1 | shipped (schema) | Legacy `*.stickers.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/primitives/sticker-pack/v1.md`](spec/primitives/sticker-pack/v1.md) |
-| `sticker-catalog` | 1 | shipped (schema) | Legacy `*.catalog.xdc` (`native.json` planned) | Interactive `index.html` | — | [`spec/primitives/sticker-catalog/v1.md`](spec/primitives/sticker-catalog/v1.md) |
-
-### Design proposals (spec drafts, not yet implemented)
-
-| Type | Version | Channel / notes | Spec |
+| Primitive | Channel | Fixtures | Spec |
 | --- | --- | --- | --- |
-| `form` | 1 | durable ordered updates | [`spec/primitives/form/v1.md`](spec/primitives/form/v1.md) |
-| `secret` | 1 | sealed X25519 handoff (native-only entry) | [`spec/primitives/secret/v1.md`](spec/primitives/secret/v1.md) |
-| `screen` | 1 | ephemeral channel + WebRTC (native-only viewer) | [`spec/primitives/screen/v1.md`](spec/primitives/screen/v1.md) |
-| `terminal` | 1 | ephemeral PTY stream (native-only viewer) | [`spec/primitives/terminal/v1.md`](spec/primitives/terminal/v1.md) |
-| `html` | 1 | static sandboxed `card.html` snapshot | [`spec/primitives/html/v1.md`](spec/primitives/html/v1.md) |
+| `ask` | Durable ordered | 12 | [`spec/ask/v1.md`](spec/ask/v1.md) |
+| `assistant-task` | Durable + ephemeral ticks | 3 | [`spec/assistant-task/v1.md`](spec/assistant-task/v1.md) |
+| `bot-config` | Durable ordered | 4 | [`spec/bot-config/v1.md`](spec/bot-config/v1.md) |
+| `presence` | Ephemeral lossy | 4 | [`spec/presence/v1.md`](spec/presence/v1.md) |
+| `bot-avatar` | Asset revision manifest | 1 | [`spec/bot-avatar/v1.md`](spec/bot-avatar/v1.md) |
+
+### Proposals (spec drafts)
+
+| Primitive | Channel / notes | Spec |
+| --- | --- | --- |
+| `form` | Durable ordered structured form | [`spec/form/v1.md`](spec/form/v1.md) |
+| `secret` | Sealed X25519 secret handoff | [`spec/secret/v1.md`](spec/secret/v1.md) |
+| `screen` | Ephemeral live screen session + WebRTC | [`spec/screen/v1.md`](spec/screen/v1.md) |
+| `terminal` | Ephemeral live PTY session | [`spec/terminal/v1.md`](spec/terminal/v1.md) |
+
+## Transport bindings
+
+- **WebXDC / Delta Chat**: [webxdc-native](https://github.com/digues-me/webxdc-native) — `.xdc` packaging, `native.json`, `index.html` fallbacks, 8 KB status-update fitting, 21-byte `webxdc_realtime` framing, `bot-avatar` ZIP tools, plus Delta Chat messaging types (`poll`, `sticker-pack`, `sticker-catalog`, `html`)
+- **Agents & bridges built on top**: [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge) (CLI/MCP/hooks for external AI agents), [minai](https://github.com/digues-me/minai) (personal AI agent), and [Digues](https://github.com/digues-me/digues-ios) (native iOS/Mac client)
 
 ## TypeScript SDK
-
-Both [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge) and [minai](https://github.com/digues-me/minai) consume this repo directly via git tag:
 
 ```json
 {
   "dependencies": {
-    "chat-primitives": "github:digues-me/chat-primitives#v0.2.0"
+    "chat-primitives": "github:digues-me/chat-primitives#v0.3.0"
   }
 }
 ```
 
-Subpath exports:
-
-- `chat-primitives/primitives` — pure types, sanitizers, builders, action parsers, and reducers (`ask`, `presence`, `bot-avatar`, `bot-config`, `assistant-task`)
-- `chat-primitives/webxdc` — 8 KB WebXDC envelope builders & fitters, 21-byte realtime frame codec, `bot-avatar` ZIP validator, and canonical `.xdc` pack loaders (`getAskXdcBuffer`, `getPresenceXdcBuffer`, `getBotConfigXdcBuffer`, `getAssistantTaskXdcBuffer`)
-- `chat-primitives/fixtures/*` & `chat-primitives/schemas/*` — official conformance vectors and JSON Schemas
-
-For custom bots outside Node.js, see [`docs/bot-guide.md`](docs/bot-guide.md), [`examples/ask-v1-python/ask_bot.py`](examples/ask-v1-python/ask_bot.py), and [`examples/ask-v1-typescript/ask-bot.ts`](examples/ask-v1-typescript/ask-bot.ts).
+- `chat-primitives` (also `chat-primitives/primitives`) — pure types, sanitizers, builders, action parsers, and reducers
+- `chat-primitives/schemas/*` & `chat-primitives/fixtures/*` — official JSON Schemas and conformance vectors
 
 ## Repo layout
 
-- `spec/primitives/` & `spec/bindings/webxdc/`: core and versioned specs
-- `schemas/primitives/` & `schemas/bindings/webxdc/`: JSON Schema files (v1 `$id`s preserved for compatibility)
-- `fixtures/primitives/` & `fixtures/bindings/webxdc/`: shared conformance vectors
-- `src/primitives/` & `src/webxdc/`: TypeScript SDK source (enforced boundary)
-- `packs/`: canonical `.xdc` packs (with SHA-256 lock on `presence-v1.presence.xdc`)
-- `reference/`: zero-dependency HTML/JS fallbacks
-- `tools/bot-avatar/`: model-agnostic animated avatar pack builder
-- `tests/`: JSON Schema conformance runner + SDK boundary & parity suite (`npm test`)
+- `spec/`: transport-agnostic core spec and versioned primitive specs
+- `schemas/`: JSON Schema Draft 2020-12 files
+- `fixtures/`: pure input-to-state conformance vectors
+- `src/`: zero-dependency TypeScript SDK (`"types": []`, zero `node:*`)
+- `tests/`: JSON Schema + SDK conformance runner (`npm test`)
 
 ## Credits
 
 Made by Marc Güell Segarra in Valls with ❤️ and the help of AI ([ondori.dev](https://ondori.dev/))
-
-WebXDC binding built on [WebXDC](https://webxdc.org) and [chatmail core](https://github.com/chatmail/core) by the chatmail and [Delta Chat](https://delta.chat) contributors
-
-chat-primitives is independent and not affiliated with Delta Chat
 
 ## License
 

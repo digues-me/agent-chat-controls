@@ -1,20 +1,20 @@
 {
   "name": "chat-primitives",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
-  "description": "Transport-agnostic interactive chat primitives and WebXDC transport binding",
+  "description": "Transport-agnostic interactive chat primitives (specs, JSON Schemas, conformance fixtures, and zero-dependency TypeScript SDK)",
   "license": "MIT",
   "engines": {
     "node": ">=22.18.0"
   },
   "exports": {
-    "./primitives": {
-      "types": "./dist-ts/primitives/index.d.ts",
-      "import": "./dist-ts/primitives/index.js"
+    ".": {
+      "types": "./dist-ts/index.d.ts",
+      "import": "./dist-ts/index.js"
     },
-    "./webxdc": {
-      "types": "./dist-ts/webxdc/index.d.ts",
-      "import": "./dist-ts/webxdc/index.js"
+    "./primitives": {
+      "types": "./dist-ts/index.d.ts",
+      "import": "./dist-ts/index.js"
     },
     "./fixtures/*": "./fixtures/*",
     "./schemas/*": "./schemas/*",
@@ -22,7 +22,6 @@
   },
   "files": [
     "dist-ts/",
-    "packs/",
     "schemas/",
     "fixtures/",
     "README.md",
@@ -32,11 +31,10 @@
     "prepare": "npm run build",
     "pretest": "npm run build",
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.primitives.json --noEmit && tsc --noEmit",
-    "test": "node tests/conformance.mjs && node --test tests/sdk.test.ts"
+    "typecheck": "tsc --noEmit",
+    "test": "node tests/conformance.mjs"
   },
   "devDependencies": {
-    "@types/node": "22.15.3",
     "typescript": "5.8.3"
   }
 }
