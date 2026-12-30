@@ -1,0 +1,42 @@
+{
+  "name": "chat-primitives",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Transport-agnostic interactive chat primitives and WebXDC transport binding",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "exports": {
+    "./primitives": {
+      "types": "./dist-ts/primitives/index.d.ts",
+      "import": "./dist-ts/primitives/index.js"
+    },
+    "./webxdc": {
+      "types": "./dist-ts/webxdc/index.d.ts",
+      "import": "./dist-ts/webxdc/index.js"
+    },
+    "./fixtures/*": "./fixtures/*",
+    "./schemas/*": "./schemas/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist-ts/",
+    "packs/",
+    "schemas/",
+    "fixtures/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepare": "npm run build",
+    "pretest": "npm run build",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.primitives.json --noEmit && tsc --noEmit",
+    "test": "node tests/conformance.mjs && node --test tests/sdk.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "typescript": "5.8.3"
+  }
+}
