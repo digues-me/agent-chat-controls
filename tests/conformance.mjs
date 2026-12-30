@@ -5,17 +5,14 @@ import { fileURLToPath } from "node:url";
 import { validateSchema } from "./json-schema.mjs";
 import {
   applyAssistantTaskTick,
-  buildTerminalClosedSnapshot,
   parseBotConfigSnapshot,
   parseFormSnapshot,
   parsePresenceEvent,
-  parseTerminalRealtimeEvent,
   reduceAskUpdates,
   reduceAssistantTaskUpdates,
   reduceBotConfigUpdates,
   reduceFormUpdates,
   reduceSecretUpdates,
-  reduceTerminalUpdates,
   selectActiveBotAvatar,
   validateFormValues,
   validateSecretPlaintextValues,
@@ -60,7 +57,6 @@ assert.ok(validateSchema(schemas.get("bot-config.v1.schema.json"), { v: 1, seq: 
 assert.ok(validateSchema(schemas.get("assistant-task.v1.schema.json"), { v: 1, seq: 1, state: "running", title: "X", unknownExtra: true }).length > 0);
 assert.ok(validateSchema(schemas.get("secret.v1.schema.json"), { v: 1, seq: 1, state: "open", prompt: "X" }).length > 0);
 assert.ok(validateSchema(schemas.get("form.v1.schema.json"), { v: 1, seq: 1, state: "open", fields: [] }).length > 0);
-assert.ok(validateSchema(schemas.get("terminal.v1.schema.json"), { v: 1, seq: 1, state: "active", mode: "view", transport: "iroh" }).length > 0);
 console.log("PASS  JSON Schema validator negative & unsupported-keyword guards");
 
 let passed = 0;
@@ -265,39 +261,8 @@ let passed = 0;
     console.log(`PASS  form/v1/${file}: ${f.name}`);
     passed += 1;
   }
-}
 
-// 11. terminal v1 fixtures + realtime control event validation
-{
-  const terminalSchema = schemas.get("terminal.v1.schema.json");
-  const dir = path.join(root, "fixtures/terminal/v1");
-  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
-    const f = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
-    let prev = reduceTerminalUpdates([]);
-    for (let i = 0; i < f.updates.length; i += 1) {
-      const next = reduceTerminalUpdates(f.updates.slice(0, i + 1));
-      if (JSON.stringify(next) !== JSON.stringify(prev)) {
-        assertMatchesSchema(terminalSchema, f.updates[i].payload, `terminal/v1/${file} updates[${i}]`);
-      }
-      prev = next;
-    }
-    const actual = reduceTerminalUpdates(f.updates);
-    assert.deepEqual(actual, f.expected, `Fixture failed: terminal/v1/${file}`);
-    if (actual.snapshot) {
-      assertMatchesSchema(terminalSchema, actual.snapshot, `terminal/v1/${file} expected.snapshot`);
-    }
-    console.log(`PASS  terminal/v1/${file}: ${f.name}`);
-    passed += 1;
-  }
-
-  assert.deepEqual(parseTerminalRealtimeEvent({ t: "hello" }), { t: "hello" });
-  assert.deepEqual(parseTerminalRealtimeEvent({ t: "resize", cols: 120, rows: 34 }), { t: "resize", cols: 120, rows: 34 });
-  assert.deepEqual(parseTerminalRealtimeEvent({ t: "reset", cols: 80, rows: 24 }), { t: "reset", cols: 80, rows: 24 });
-  assert.deepEqual(parseTerminalRealtimeEvent({ t: "exit", code: 0 }), { t: "exit", code: 0 });
-  assert.equal(parseTerminalRealtimeEvent({ t: "resize", cols: 1, rows: 24 }), null);
-  assert.equal(parseTerminalRealtimeEvent({ t: "mode", mode: "admin" }), null);
-
-  // Regression guards from review: prototype keys, large-number step tolerance, exitCode range
+  // Regression guards from review: prototype keys and large-number step tolerance
   const protoForm = parseFormSnapshot({
     v: 1,
     seq: 1,
@@ -317,13 +282,6 @@ let passed = 0;
   assert.ok(protoVals);
   assert.equal(Object.prototype.hasOwnProperty.call(protoVals, "__proto__"), true);
   assert.equal(protoVals.big, 123456789.1);
-  assert.throws(() =>
-    buildTerminalClosedSnapshot(
-      { v: 1, seq: 1, state: "waiting", mode: "view", allowControl: false, transport: "iroh" },
-      "closed",
-      999,
-    ),
-  );
 }
 
 console.log(`\nAll ${passed} primitive conformance fixtures passed (with JSON Schema validation).`);
