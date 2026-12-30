@@ -24,13 +24,13 @@ Keeping the card formats separate from any chat transport means the same schemas
 
 ### Implemented (v1)
 
-| Primitive | What it is | Spec |
-| --- | --- | --- |
-| `ask` | Question or approval card with buttons or free text | [`spec/ask/v1.md`](spec/ask/v1.md) |
-| `assistant-task` | Progress card for a background job | [`spec/assistant-task/v1.md`](spec/assistant-task/v1.md) |
-| `bot-config` | Live settings card the owner can edit | [`spec/bot-config/v1.md`](spec/bot-config/v1.md) |
-| `presence` | "Thinking..."-style live status | [`spec/presence/v1.md`](spec/presence/v1.md) |
-| `bot-avatar` | Animated avatar pack | [`spec/bot-avatar/v1.md`](spec/bot-avatar/v1.md) |
+| Primitive | What it is | How updates work | Spec |
+| --- | --- | --- | --- |
+| `ask` | Question or approval card with buttons or free text | Saved in chat history | [`spec/ask/v1.md`](spec/ask/v1.md) |
+| `assistant-task` | Progress card for a background job | Saved in chat history, with live progress updates while running | [`spec/assistant-task/v1.md`](spec/assistant-task/v1.md) |
+| `bot-config` | Live settings card the owner can edit | Saved in chat history; each edit creates a new version | [`spec/bot-config/v1.md`](spec/bot-config/v1.md) |
+| `presence` | "Thinking..."-style live status | Live only; disappears when done and is not saved in chat history | [`spec/presence/v1.md`](spec/presence/v1.md) |
+| `bot-avatar` | Animated avatar pack | Versioned asset; clients show the newest revision | [`spec/bot-avatar/v1.md`](spec/bot-avatar/v1.md) |
 
 Versioning (`v`, `seq`, `rev`), plain-text sanitization, delivery rules, authority models and size-degradation order are defined in [`spec/core.md`](spec/core.md)
 
