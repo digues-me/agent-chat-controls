@@ -9,7 +9,7 @@
 <g transform="translate(16, 16)">
   <rect x="0" y="0" width="184" height="60" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
   <text x="92" y="26" class="ui" font-size="14" font-weight="600" text-anchor="middle" fill="#1f2328">Digues</text>
-  <text x="92" y="45" class="ui" font-size="12" text-anchor="middle" fill="#656d76">iOS client (Swift)</text>
+  <text x="92" y="45" class="ui" font-size="12" text-anchor="middle" fill="#656d76">iOS · macOS · Android α</text>
 
   <rect x="198" y="0" width="184" height="60" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
   <text x="290" y="26" class="ui" font-size="14" font-weight="600" text-anchor="middle" fill="#1f2328">minai</text>

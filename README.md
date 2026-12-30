@@ -108,7 +108,7 @@ The chat transport carries messages, enforces who is allowed to send them, and d
 - [webxdc-native](https://github.com/digues-me/webxdc-native): Delta Chat transport binding (`.xdc` packs, 8 KB envelopes, HTML fallbacks)
 - [webxdc-native-bridge](https://github.com/digues-me/webxdc-native-bridge): CLI, MCP server and approval hooks so an agent you already use can send controls
 - [minai](https://github.com/digues-me/minai): self-hosted personal AI agent built on these controls
-- [Digues](https://github.com/digues-me/digues-ios): native iOS client implementing the spec in Swift
+- [Digues](https://digues.me): native client on iOS and macOS (Android in early alpha)
 
 ## Implementing a client
 
