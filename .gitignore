@@ -2,7 +2,5 @@
 node_modules/
 dist/
 dist-ts/
-*.xdc
-!packs/*.xdc
 __pycache__/
 *.pyc

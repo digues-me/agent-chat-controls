@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/digues-me/webxdc-native/schemas/bot-config.v1.schema.json",
-  "title": "webxdc-native bot-config v1 payload",
+  "$id": "https://github.com/digues-me/chat-primitives/schemas/bot-config.v1.schema.json",
+  "title": "chat-primitives bot-config v1 payload",
   "oneOf": [
     { "$ref": "#/$defs/snapshot" },
     { "$ref": "#/$defs/action" }
