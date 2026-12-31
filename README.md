@@ -27,6 +27,7 @@ Each chat app draws the controls its own way; this specification defines the mes
 | `bot-avatar` | Animated avatar pack | Animates with the bot's status; a newer pack replaces the old one | [`bot-avatar/v1.md`](spec/bot-avatar/v1.md) | [`bot-avatar.v1`](schemas/bot-avatar.v1.schema.json) |
 | `secret` | Private sealed secret entry card | Encrypts fields to a single-use key; locks and collapses once received | [`secret/v1.md`](spec/secret/v1.md) | [`secret.v1`](schemas/secret.v1.schema.json) |
 | `form` | Structured multi-field form | Validates fields, keeps state in place, and locks on submit or dismiss | [`form/v1.md`](spec/form/v1.md) | [`form.v1`](schemas/form.v1.schema.json) |
+| `capabilities` | Advisory per-device support list | Ephemeral 1:1 bot hint listing supported `(control, versions)` | [`core.md`](spec/core.md#7-capability-advertisement-advisory) | [`capabilities.v1`](schemas/capabilities.v1.schema.json) |
 
 ### Proposals (drafts)
 
@@ -73,6 +74,18 @@ Live status indicators never enter chat history and drive the bot's animated ava
   </picture>
 </p>
 
+### `secret` and `form`
+
+Collect credentials sealed to a single-use X25519 key, or gather structured text, number, toggle, choice and date fields with validation
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/examples-secret-form-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/examples-secret-form-light.svg">
+    <img src="assets/examples-secret-form-light.svg" width="820" alt="Examples of secret v1 sealed credential entry card and form v1 structured multi-field input card">
+  </picture>
+</p>
+
 ## How it works
 
 Suppose an agent drafts an email and asks permission to send it
@@ -89,7 +102,7 @@ Suppose an agent drafts an email and asks permission to send it
 - When you tap "Send it", the chat app sends an **action** and disables the buttons while waiting
 - The agent confirms with a new snapshot (`seq: 2`, `state: "answered"`), locking the card so an older update can't reopen it
 
-The [approval fixture](fixtures/ask/v1/approval-confirm.json) holds these exact messages and the final state every client must produce. Core versioning, plain-text rules, authority models and size degradation live in [`spec/core.md`](spec/core.md)
+The [approval fixture](fixtures/ask/v1/approval-confirm.json) holds these exact messages and the final state every client must produce. Core versioning, concurrency, capability advertisement, plain-text rules, non-goals and size degradation live in [`spec/core.md`](spec/core.md)
 
 ### What the transport handles
 
@@ -117,7 +130,7 @@ Start with one control, such as `ask`:
 1. Read [`spec/core.md`](spec/core.md) for versioning (`v`, `seq`, `rev`), delivery rules and plain-text sanitization
 2. Validate incoming payloads against the JSON Schema Draft 2020-12 files in [`schemas/`](schemas/)
 3. Implement the pure reducer rules from the control spec (for example [`spec/ask/v1.md`](spec/ask/v1.md))
-4. Run all 24 test vectors in [`fixtures/`](fixtures/) and verify your reducer output matches `expected`
+4. Run all test vectors in [`fixtures/`](fixtures/) and verify your reducer output matches `expected`
 
 ## Reference implementation (TypeScript)
 
@@ -126,7 +139,7 @@ Optional. The specs, schemas and fixtures above are the contract. This zero-depe
 ```json
 {
   "dependencies": {
-    "agent-chat-controls": "github:digues-me/agent-chat-controls#v0.4.0"
+    "agent-chat-controls": "github:digues-me/agent-chat-controls#v0.6.0"
   }
 }
 ```

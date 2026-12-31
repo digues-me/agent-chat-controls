@@ -6,16 +6,22 @@ Transport-specific packaging, byte budgets, realtime framing, and sender verific
 
 ## 1. Goals
 
-- Define small, versioned JSON schemas for common interactive agent controls (`ask`, `assistant-task`, `bot-config`, `presence`, `bot-avatar`, plus proposals `form`, `secret`, `screen`, `terminal`)
+- Define small, versioned JSON schemas for common semantic agent controls (`ask`, `assistant-task`, `bot-config`, `presence`, `bot-avatar`, `secret`, `form`, plus proposals `screen`, `terminal`)
 - Every stateful control defines a **pure reducer** over an ordered sequence of updates. All native clients and fallbacks must converge to the exact same state
 - Drop any invalid update whole and preserve the last valid state
 - Ignore unknown fields by default so additive changes never break older clients, unless a specific control schema explicitly forbids unknown fields (`additionalProperties: false`)
 
-## 2. State versioning (`v`, `seq`, `rev`)
+### Non-goals
+
+- **No generic declarative UI DSL:** controls are semantic contracts (`ask`, `form`, `secret`, `assistant-task`, `bot-config`), not an arbitrary layout/widget tree. Security invariants (such as sealed secret entry, no password autofill on forms, isolated approval details, and anti-phishing framing) depend on knowing what a control means
+- **No general-purpose multi-writer CRDT layer:** stateful agent controls use a single-authority bot model. Collaborative multi-party convergence (for example shared documents or games) belongs in application-level libraries, not in this core spec
+
+## 2. State versioning (`v`, `seq`, `rev`) and concurrency
 
 - **`v`**: payload schema major version (integer `>= 1`). Additive changes stay on the same `v`; breaking changes bump `v`
-- **`seq`**: strictly increasing integer (`>= 1`) for snapshot-based stateful controls (`ask`, `bot-config`, `assistant-task`, `form`). Receivers keep the valid snapshot with the highest `seq` so duplicates or out-of-order updates cannot roll state backwards. Once a control enters a **terminal state** (such as `answered`, `cancelled`, `expired`, `closed`, `done`, `stopped`, `failed`), terminal-state precedence applies: ignore all subsequent snapshots (even with a higher `seq`) and actions
+- **`seq`**: strictly increasing integer (`>= 1`) for snapshot-based stateful controls (`ask`, `bot-config`, `assistant-task`, `secret`, `form`). Receivers keep the valid snapshot with the highest `seq` so duplicates or out-of-order updates cannot roll state backwards. Once a control enters a **terminal state** (such as `answered`, `submitted`, `received`, `cancelled`, `expired`, `closed`, `done`, `stopped`, `failed`), terminal-state precedence applies: ignore all subsequent snapshots (even with a higher `seq`) and actions
 - **`rev`**: monotonically increasing integer (`>= 1`) for republishable asset manifests (`bot-avatar` scoped per chat). Receivers keep the highest `rev` in scope and ignore equal or lower revisions
+- **Single-authority optimistic concurrency:** clients send actions referencing the current snapshot sequence (`seq` in `ask` and `bot-config`, `baseSeq` in `form`, plus `baseRev` on `bot-config` document edits). The bot serializes mutations per control instance, accepts at most one action for a given `seq`, and emits the next authoritative snapshot (`seq + 1`). When a newer snapshot arrives, any client-side `pendingAction` for an older `seq` clears; if the card is still open and the user wants to act again, they act against the new `seq`. In multi-device accounts, the first valid action processed by the bot wins and the resulting snapshot reconciles all devices
 - Treat optional fields explicitly set to `null` as absent
 
 ## 3. Channel semantics (durable vs ephemeral)
@@ -50,7 +56,33 @@ A transport binding may impose a maximum serialized payload size. When a snapsho
 - Controls define a deterministic degradation order for trimming optional fields (for example, `assistant-task`: `phrases` -> `resultSummary` -> `steps` -> `statusLine`; `bot-config`: trim document content / optional metadata before dropping required controls)
 - Bindings run a generic fitter against their own byte budget without altering control semantics
 
-## 7. Conformance fixtures
+## 7. Capability advertisement (advisory)
+
+Clients may advertise which controls and schema versions they render natively using a `capabilities` v1 event (`schemas/capabilities.v1.schema.json`):
+
+```json
+{
+  "v": 1,
+  "t": "capabilities",
+  "controls": {
+    "ask": [1],
+    "assistant-task": [1],
+    "bot-config": [1],
+    "presence": [1],
+    "bot-avatar": [1],
+    "secret": [1],
+    "form": [1]
+  },
+  "ttlMs": 300000
+}
+```
+
+- **Advisory and per-device:** a user may run multiple clients on the same account (for example a native client on mobile and a fallback client on desktop). Senders MUST still ship working fallbacks for durable controls and MUST NEVER treat capability claims as an authorization signal
+- **Primary use:** decide whether a native-only control (such as `secret` v1) can be used directly or needs an alternative flow, and detect peer support before upgrading a control from `v1` to `v2`
+- **Privacy:** clients MUST advertise capabilities only in 1:1 chats with bots, never in group chats or to human contacts
+- **Expiry:** receivers cache advertised capabilities per device with a TTL (`ttlMs`, clamped to 60 s..24 h, default 5 min) and drop expired entries
+
+## 8. Conformance fixtures
 
 - Conformance fixtures live in `fixtures/<control>/v<version>/` and define pure input-to-state expectations
 - Transport-specific fixtures (manifest validation, binary framing, archive limits, byte fitting) live in each transport binding repository (for example [`webxdc-native/fixtures/`](https://github.com/digues-me/webxdc-native/tree/main/fixtures))

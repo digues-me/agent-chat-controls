@@ -6,3 +6,4 @@ export * from "./bot-config.ts";
 export * from "./assistant-task.ts";
 export * from "./secret.ts";
 export * from "./form.ts";
+export * from "./capabilities.ts";

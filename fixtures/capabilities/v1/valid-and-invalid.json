@@ -1,0 +1,57 @@
+{
+  "name": "capabilities v1 valid, normalized, and invalid events",
+  "cases": [
+    {
+      "event": {
+        "v": 1,
+        "t": "capabilities",
+        "controls": {
+          "ask": [1],
+          "secret": [1],
+          "form": [2, 1, 1],
+          "html": [1]
+        },
+        "ttlMs": 300000,
+        "extraUnknown": true
+      },
+      "expected": {
+        "v": 1,
+        "t": "capabilities",
+        "controls": {
+          "ask": [1],
+          "secret": [1],
+          "form": [1, 2],
+          "html": [1]
+        },
+        "ttlMs": 300000
+      }
+    },
+    {
+      "event": {
+        "v": 1,
+        "t": "capabilities",
+        "controls": {
+          "ask": [1]
+        },
+        "ttlMs": null
+      },
+      "expected": {
+        "v": 1,
+        "t": "capabilities",
+        "controls": {
+          "ask": [1]
+        }
+      }
+    }
+  ],
+  "invalidEvents": [
+    { "v": 2, "t": "capabilities", "controls": { "ask": [1] } },
+    { "v": 1, "t": "caps", "controls": { "ask": [1] } },
+    { "v": 1, "t": "capabilities", "controls": {} },
+    { "v": 1, "t": "capabilities", "controls": { "Bad_Name": [1] } },
+    { "v": 1, "t": "capabilities", "controls": { "ask": [] } },
+    { "v": 1, "t": "capabilities", "controls": { "ask": [0] } },
+    { "v": 1, "t": "capabilities", "controls": { "ask": [1.5] } },
+    { "v": 1, "t": "capabilities", "controls": { "ask": [1] }, "ttlMs": 1000 }
+  ]
+}

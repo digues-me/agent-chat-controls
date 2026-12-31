@@ -5,7 +5,10 @@ import { fileURLToPath } from "node:url";
 import { validateSchema } from "./json-schema.mjs";
 import {
   applyAssistantTaskTick,
+  capabilitiesSupport,
+  mergeActiveDeviceCapabilities,
   parseBotConfigSnapshot,
+  parseCapabilitiesEvent,
   parseFormSnapshot,
   parsePresenceEvent,
   reduceAskUpdates,
@@ -57,6 +60,7 @@ assert.ok(validateSchema(schemas.get("bot-config.v1.schema.json"), { v: 1, seq: 
 assert.ok(validateSchema(schemas.get("assistant-task.v1.schema.json"), { v: 1, seq: 1, state: "running", title: "X", unknownExtra: true }).length > 0);
 assert.ok(validateSchema(schemas.get("secret.v1.schema.json"), { v: 1, seq: 1, state: "open", prompt: "X" }).length > 0);
 assert.ok(validateSchema(schemas.get("form.v1.schema.json"), { v: 1, seq: 1, state: "open", fields: [] }).length > 0);
+assert.ok(validateSchema(schemas.get("capabilities.v1.schema.json"), { v: 1, t: "capabilities", controls: {} }).length > 0);
 console.log("PASS  JSON Schema validator negative & unsupported-keyword guards");
 
 let passed = 0;
@@ -282,6 +286,38 @@ let passed = 0;
   assert.ok(protoVals);
   assert.equal(Object.prototype.hasOwnProperty.call(protoVals, "__proto__"), true);
   assert.equal(protoVals.big, 123456789.1);
+}
+
+// 10. capabilities v1 fixtures
+{
+  const capsSchema = schemas.get("capabilities.v1.schema.json");
+  const dir = path.join(root, "fixtures/capabilities/v1");
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+    const f = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+    for (let i = 0; i < f.cases.length; i += 1) {
+      const c = f.cases[i];
+      const parsed = parseCapabilitiesEvent(c.event);
+      assert.deepEqual(parsed, c.expected, `Fixture case failed: capabilities/v1/${file}`);
+      assert.ok(parsed);
+      assertMatchesSchema(capsSchema, parsed, `capabilities/v1/${file} cases[${i}].expected`);
+    }
+    for (const ev of f.invalidEvents) {
+      assert.equal(parseCapabilitiesEvent(ev), null, `Expected rejection in capabilities/v1/${file}`);
+    }
+    console.log(`PASS  capabilities/v1/${file}: ${f.name}`);
+    passed += 1;
+  }
+
+  const merged = mergeActiveDeviceCapabilities(
+    [
+      { deviceId: "d1", controls: { ask: [1], secret: [1] }, receivedAtMs: 1000, expiresAtMs: 5000 },
+      { deviceId: "d2", controls: { form: [1], ask: [1, 2] }, receivedAtMs: 1000, expiresAtMs: 2000 },
+    ],
+    3000,
+  );
+  assert.deepEqual(merged, { ask: [1], secret: [1] });
+  assert.equal(capabilitiesSupport(merged, "secret", 1), true);
+  assert.equal(capabilitiesSupport(merged, "form", 1), false);
 }
 
 console.log(`\nAll ${passed} primitive conformance fixtures passed (with JSON Schema validation).`);
